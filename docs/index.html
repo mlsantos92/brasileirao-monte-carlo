@@ -38,6 +38,12 @@
 .bz-sub { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
 .bz tr.z-lib td { background: color-mix(in srgb, var(--color-ok) 9%, transparent); }
 .bz tr.z-reb td { background: color-mix(in srgb, var(--color-bad) 10%, transparent); }
+.bz tr.z-sul td { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.bz-zonas { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); margin: var(--cds-gap-sm) 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.bz-zonas span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.bz-zonas .zl::before { background: color-mix(in srgb, var(--color-ok) 45%, transparent); }
+.bz-zonas .zs::before { background: color-mix(in srgb, var(--color-accent) 45%, transparent); }
+.bz-zonas .zr::before { background: color-mix(in srgb, var(--color-bad) 45%, transparent); }
 .bz td.up { color: var(--color-ok); } .bz td.down { color: var(--color-bad); }
 
 .bz td.wrap { white-space: normal; min-width: 10rem; overflow-wrap: break-word; line-height: 1.4; }
@@ -172,10 +178,11 @@
 
   <section class="bz-card" id="t2026" hidden>
     <h2>Brasileirão 2026: resultados consolidados</h2>
-    <p class="bz-note">Os 380 jogos do campeonato, encerrado em 02/12. Classificação com o desempate do regulamento; gols, xG e pontos pelo desempenho (xPts, quanto o clube somaria se cada jogo terminasse conforme as chances criadas e cedidas) vêm do FotMob. Situação para 2027 pela regra de vagas usada no painel: com o Palmeiras campeão da Libertadores, a vaga direta vai até o 5º, a pré até o 7º, e o Grêmio vai pela Copa do Brasil.</p>
+    <p class="bz-note">Os 380 jogos do campeonato, encerrado em 02/12. Classificação com o desempate do regulamento; gols, xG e pontos pelo desempenho (xPts, quanto o clube somaria se cada jogo terminasse conforme as chances criadas e cedidas) vêm do FotMob. Situação para 2027 pela regra de vagas usada no painel: com o Palmeiras campeão da Libertadores, a vaga direta vai até o 5º, a pré até o 7º, e o Grêmio vai pela Copa do Brasil. A Sul-Americana fica com o 8º ao 13º, e do 17º ao 20º caem para a Série B.</p>
     <div class="bz-grid" id="t26-kpis" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));margin-bottom:var(--cds-gap-md)"></div>
     <p class="bz-sub">Classificação final</p>
     <div class="bz-scroll" style="overflow-x:auto"><table id="t26-tab" style="min-width:56rem"><thead><tr><th>#</th><th class="l">Clube</th><th>Pts</th><th class="hide-sm">V-E-D</th><th>Gols</th><th>SG</th><th>xG / xG contra</th><th>xPts</th><th class="hide-sm">Posição pelo xPts</th><th class="hide-sm">Pts/jogo casa / fora</th><th class="l">Situação para 2027</th></tr></thead><tbody></tbody></table></div>
+    <p class="bz-zonas" id="t26-zonas"><span class="zl">Libertadores (fase de grupos e pré)</span><span class="zs">Sul-Americana</span><span class="zr">Rebaixamento</span></p>
     
   </section>
 
@@ -628,6 +635,7 @@
           <thead><tr><th data-field="pos">#</th><th data-field="variacao"></th><th data-field="clube" class="l">Clube</th><th data-field="pontos">Pts</th><th data-field="jogos" class="hide-sm">J</th><th data-field="v" class="hide-sm">V</th><th data-field="e" class="hide-sm">E</th><th data-field="d" class="hide-sm">D</th><th data-field="sg">SG</th></tr></thead>
           <tbody></tbody>
         </table>
+        <p class="bz-zonas"><span class="zl">Libertadores (até o 7º)</span><span class="zs">Sul-Americana (8º ao 13º)</span><span class="zr">Rebaixamento</span></p>
       </div>
     </div>
   </section>
@@ -744,7 +752,6 @@
     <p>Motivação e pressão, estimadas nos dados: em 386 atuações a partir da 11ª rodada, o xG criado e cedido de cada clube foi comparado com a distância até o objetivo mais próximo (pontos até o 7º ou até sair do Z4, dividido pelos jogos restantes) e com estar sob pressão (até 3 pontos da linha do 7º ou do 17º). Resultado bruto: cada ponto por jogo de distância aumenta em cerca de 21% as chances cedidas e reduz em 12% as criadas; jogar sob pressão reduz em cerca de 12% as criadas e aumenta em 16% as cedidas. A incerteza é grande (o efeito da distância fica a 1,5 erro-padrão de zero; o da pressão, a cerca de 2), então os coeficientes foram encolhidos em direção a zero conforme essa incerteza. Desde 30/11 o efeito da distância (motivação) saiu do modelo, e a pressão entra nas probabilidades só como penalidade para quem ainda corre risco de queda naquela simulação (pode cair, não está rebaixado e está a até 3 pontos da linha do 17º): cria 8,7% menos e cede 13,5% mais. Para os demais clubes a pressão é neutra. A condição é recalculada a cada rodada dentro de cada simulação. As probabilidades jogo a jogo e os placares estimados saem das próprias 100 mil simulações, então já incluem esse efeito. Fase dos últimos 6 jogos de cada clube, 3 em casa e 3 fora, em todas as competições (desde 23/11; antes eram as últimas 4 semanas): peso adicional para o xG criado e cedido e os pontos nesse período, comparados à média do clube na temporada. Na versão atual o peso é maior: o xG criado e cedido entra com expoente 0,8 e os pontos com 0,15, cada clube recebe só 2 jogos na sua média antes da comparação, e o ajuste fica entre −22% e +28% e é normalizado para não mudar o total de gols da liga. Jogos com expulsão contam metade. Copa do Brasil: Grêmio, Atlético-MG, Vasco e Palmeiras jogam a Copa no meio da semana e, na 34ª rodada, criam 5% menos e cedem 5% mais (premissa de leve desgaste). A tabela inclui todos os resultados até 09/11; as métricas de força (chances, goleiro, finalizadores, fase) ainda usam os jogos até a 32ª. Placar por Poisson, pequeno ajuste de empates e desempate pelo regulamento (vitórias, saldo, gols pró, confronto direto entre 2 clubes, cartões vermelhos, amarelos e sorteio). O descanso considera só jogos do Brasileirão. Desfalques: os lesionados, suspensos e dúvidas de cada clube que ainda pode cair reduzem o ataque e aumentam os gols sofridos nos jogos em que ficam fora, conforme a previsão de retorno (detalhes na tabela de desfalques). A participação do jogador vem do xG sem pênaltis e do xA na Série A; o efeito defensivo por posição (até 6% para goleiro titular, 4% para zagueiro, 3% para laterais e volantes) é uma premissa, não foi estimado nos dados. O modelo não sabe de troca de técnico nem de lesões que surgirem depois de 04/11.</p>
   </section>
 </div>
-
 
 
 
