@@ -131,6 +131,10 @@ Placares: [openfootball/football.json](https://github.com/openfootball/football.
 
 A pasta `docs/` é uma versão estática do painel, publicada pelo GitHub Pages: abre em qualquer navegador, sem login. Os dados ficam em `docs/data/` e valem até a data de cada atualização indicada nas seções. O código do painel é minificado.
 
+## App da Web no Google (pasta `apps-script/`)
+
+`apps-script/Codigo.gs` publica o mesmo painel como app da Web do Google Apps Script: em script.google.com, crie um projeto, cole o arquivo e use Implantar > Nova implantação > App da Web. O app monta a página a partir de `docs/` neste repositório, então qualquer atualização aqui aparece nele em até 10 minutos.
+
 ## Licença
 
 Todos os direitos reservados. Versões anteriores a 7/12/2026 foram distribuídas sob a licença MIT. Detalhes em [LICENSE](LICENSE).
