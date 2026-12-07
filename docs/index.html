@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brasileirão — simulações, jogadores e mercado</title>
+<meta name="description" content="Painel interativo do Brasileirão: simulações Monte Carlo, retrospecto, raio-X, jogadores das Séries A e B e portal de transferências.">
+<meta name="author" content="Marcus Lima dos Santos">
+<meta name="copyright" content="© 2026 Marcus Lima dos Santos. Todos os direitos reservados.">
+<link rel="stylesheet" href="tema.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script>window.__DASH_IDS__ = ["briga", "caminho", "cartoes", "cen_jogos", "cen_tabela", "clubes", "cond", "copas2027_chances", "copas2027_clubes", "copas2027_fases", "copas2027_jogos", "corte", "desfalques", "escalacoes", "escudos", "estilo", "evolucao", "filtros", "final_cdb", "jogadores", "jogos", "participantes2027", "raiox", "raiox_bt", "retro_calib", "retro_jogos", "retro_queda", "retro_resumo", "serieb_consolidado", "serieb_promovidos", "serieb_tabela", "simulador", "temporada2026_resumo", "temporada2026_tabela", "transferencias", "transferencias_meta", "wf_cal", "wf_evo", "wf_params", "wf_sens", "wf_tab", "z4"];</script>
+<script src="js/dash.js"></script>
+</head>
+<body>
+<div id="dash-root" lang="pt-BR">
+<style>
+.bz { font-family: var(--font-anthropic-sans); display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.bz-head h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-xs); }
+.bz-head p { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-body); max-width: 60rem; }
+.bz-head .bz-take { color: var(--color-fg); margin-bottom: var(--cds-gap-xs); }
+.bz-take b, .bz b { font-weight: 600; }
+.bz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--cds-gap-md); }
+.bz-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); position: relative; min-width: 0; }
+.bz-card h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.bz-card .bz-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-md); }
+.bz-chart { min-height: 260px; position: relative; }
+.bz-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); display: none; z-index: 2; white-space: nowrap; }
+.bz-tip .k { color: var(--cds-text-secondary); }
+.bz-scroll { max-height: 34rem; overflow: auto; }
+.bz table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.bz th, .bz td { padding: var(--cds-pad-xs) var(--cds-pad-sm); text-align: right; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.bz th { position: sticky; top: 0; background: var(--color-panel); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); z-index: 1; }
+.bz th:first-child, .bz td:first-child, .bz .l { text-align: left; }
+.bz td.risk-hi { color: var(--color-bad); font-weight: 600; }
+.bz td.risk-mid { color: var(--color-warn); font-weight: 600; }
+.bz td.fav { font-weight: 600; }
+.bz-sub { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.bz tr.z-lib td { background: color-mix(in srgb, var(--color-ok) 9%, transparent); }
+.bz tr.z-reb td { background: color-mix(in srgb, var(--color-bad) 10%, transparent); }
+.bz td.up { color: var(--color-ok); } .bz td.down { color: var(--color-bad); }
+
+.bz td.wrap { white-space: normal; min-width: 10rem; overflow-wrap: break-word; line-height: 1.4; }
+.bz-card table { max-width: 100%; }
+.bz-card td.wrap, .bz-card td.l.wrap { vertical-align: top; }
+#rx-bt { table-layout: fixed; width: 100%; }
+#rx-bt th, #rx-bt td { white-space: normal; overflow-wrap: break-word; vertical-align: top; line-height: 1.4; }
+#rx-bt th:nth-child(1) { width: 22%; }
+#rx-bt th:nth-child(2), #rx-bt th:nth-child(3), #rx-bt th:nth-child(4) { width: 11%; }
+#rx-bt td.wrap { min-width: 0; color: var(--color-fg-muted); }
+@media (max-width: 560px) { #rx-bt th:nth-child(1) { width: auto; } #rx-bt th:nth-child(2), #rx-bt th:nth-child(3), #rx-bt th:nth-child(4) { width: 18%; } }
+.bz-ctrl { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin-bottom: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); }
+.bz-ctrl select { font: inherit; padding: 2px 6px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); }
+.bz-ctrl label { display: inline-flex; gap: 4px; align-items: center; color: var(--color-fg-muted); }
+.bz-method { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); line-height: 1.5; }
+.bz-method p { margin: 0 0 var(--cds-gap-xs); }
+.bz-fail { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: inherit; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.bz-fail::before { content: ""; width: .375rem; height: .375rem; border-radius: 50%; background: var(--color-bad); }
+[data-dash-source-state=empty] { color: transparent; }
+[data-dash-source-state=refreshing] { opacity: .5; transition: opacity var(--cds-dur-slow); }
+.hide-sm { }
+@media (max-width: 560px) { .bz .hide-sm { display: none; } }
+.bz td.cam { text-align: left; min-width: 7.5rem; vertical-align: top; line-height: 1.25; }
+.bz td.cam .adv { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); white-space: nowrap; }
+.bz td.cam .pl { font-weight: 700; font-size: 1.05em; }
+.bz td.cam .pr { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); white-space: nowrap; }
+.bz td.cam.V { background: color-mix(in srgb, var(--color-ok) 16%, transparent); }
+.bz td.cam.E { background: color-mix(in srgb, var(--cds-chart-muted) 18%, transparent); }
+.bz td.cam.D { background: color-mix(in srgb, var(--color-bad) 14%, transparent); }
+.bz td.cam .ob { display: block; color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+</style>
+
+<div class="bz">
+  <header class="bz-head" id="topo">
+    <h1 id="bz-titulo">Brasileirão 2026: quem cai?</h1>
+    <details class="bz-hist"><summary>Atualizado em 04/12 · histórico de atualizações</summary>
+    <p class="bz-note">04/12, 2ª atualização, temporada 2027: novas abas Copa do Brasil 2027 e Libertadores 2027. Cada uma mostra todas as fases (datas, formato e quem entra), os participantes já conhecidos, os jogos de todas as fases e a chance de cada clube passar de fase e ser campeão. As chances saem depois de cada sorteio. Entram todos os clubes, não só os da Série A, para que os jogos das copas também alimentem a aba Jogadores em 2027.</p>
+    <p class="bz-note">04/12, temporada 2027: o Painel e o Simulador começam sem as chances de título e de queda (gráfico de rebaixamento, pontos que livram da queda, colunas Título e Queda, Z4 mais provável). Elas aparecem depois da 10ª rodada, quando o modelo já tiver jogos suficientes de 2027. No Retrospecto, o gráfico de chance de queda agora vai de 26/10 (à esquerda) até o resultado final de 03/12 (à direita).</p>
+    <p class="bz-note">03/12, portal de transferências atualizado com as notícias já publicadas sobre os 20 clubes da Série A 2027: 30 movimentações (10 assinadas, 7 em negociação e 13 rumores), cada uma com o clube de origem e o de destino com os escudos, a data, a fonte e o link. Os status passam a ser Assinado, Negociação e Rumor. Destaques: Carlos Vinícius (Grêmio → Vasco) e Matías Viña (Flamengo → Cruzeiro) em negociação; Leonardo Jardim deixa o Flamengo; Gabriel Menino e Lima saem do Santos.</p>
+    <p class="bz-note">03/12, ajustes na temporada 2027: saem por enquanto as abas Ajuste para 2028 e Série B. Retrospecto e Raio-X passam a mostrar os números de 2026 (modelo, índices de acerto e Raio-X da temporada anterior), com um aviso, até o fim dos campeonatos estaduais de 2027, quando o modelo terá uma base mais próxima da realidade.</p>
+    <p class="bz-note">03/12, nova aba Transferências (em 2027): portal com as chegadas e saídas dos 20 clubes da Série A 2027, com status (oficial, acertado, em negociação ou interesse), data, fonte e filtros por clube. Uma tarefa agendada atualiza o portal todo dia às 19h51, buscando na imprensa esportiva e nos anúncios dos clubes; a data da última busca aparece no topo da aba. A primeira carga tem 15 movimentações, entre elas a saída do técnico Leonardo Jardim do Flamengo, Raphael Veiga de volta ao Palmeiras e Carlos Vinícius acertado com o Vasco.</p>
+    <p class="bz-note">03/12, seletor de temporada acima das abas. Em 2026 aparece tudo da temporada encerrada. Em 2027 aparecem as mesmas abas e seções, com as mesmas premissas do modelo (descritas no topo, já com mando +5% e ajuste de empates 0,08), mas em branco até a 1ª rodada; a aba Participantes 2027 traz os 20 clubes e o ponto de partida de cada um. Ficam só em 2026 as seções próprias daquela temporada: Final da Copa do Brasil, Grêmio x Mirassol e o desempate nos cartões.</p>
+    <p class="bz-note">03/12, novas abas "2026 consolidado" e "Participantes 2027". A primeira reúne os números da temporada (campeão, rebaixados, gols, resultados por mando, vagas na Libertadores e desempenho do modelo) e a classificação final com xG, pontos pelo desempenho e a situação de cada clube. A segunda lista os 20 clubes da Série A 2027 com a premissa inicial do modelo: perfil de 2026 com os pesos do modelo para os 16 que ficaram e perfil convertido da Série B para os 4 promovidos, ordenados pelo saldo de xG.</p>
+    <p class="bz-note">03/12, nova aba Série B: classificação final, projeção dos quatro promovidos (Novorizontino, Juventude, Vila Nova e Fortaleza) para o nível da Série A e o perfil consolidado de cada um em casa e fora, jogo a jogo, com os mesmos pesos da Série A. Esse perfil, convertido para a Série A pelo que aconteceu com quem subiu em 2025 (criados ×0,89, cedidos ×1,41), é a premissa inicial desses clubes no modelo de 2027.</p>
+    <p class="bz-note">03/12, Raio-X e Jogadores completos: entram os dados jogo a jogo da 38ª (FotMob): finalização, criação, defesa e goleiros de cada jogador, e os números de cada clube. Os 380 jogos agora estão em todas as abas. Na 38ª, bolas tiradas em cima da linha e erros não estão disponíveis, e o xG bloqueado de cada time é dividido pelos bloqueios de cada jogador.</p>
+    <p class="bz-note">03/12, ajuste para 2027: o retrospecto da reta final (61 jogos) mostrou mais vitórias do mandante (33 contra 27 esperadas) e menos empates (11 contra 16,6) do que o modelo previa. Os dois ajustes foram testados no backtest rodada a rodada da temporada inteira (358 jogos), escolhendo no 1º turno e conferindo no 2º. Entra mando +5% (mandante cria 5% mais e visitante 5% menos): na temporada o modelo esperava 164 vitórias do mandante e foram 175; com o ajuste, espera 175. Melhora o log loss no 1º turno, no 2º e na reta final; +10% já piora. O reforço de empates fica em 0,08: na temporada houve 26,3% de empates e o modelo previa 25,4%, e reduzir piora os dois turnos (a reta final ficou abaixo da média). Detalhes na aba Ajuste para 2027.</p>
+    <p class="bz-note">03/12, fim do campeonato: 38ª rodada (02/12): Grêmio 1x0 Mirassol, Cruzeiro 3x2 Internacional, Santos 4x0 Botafogo, Remo 0x3 Corinthians, Vasco 3x0 Vitória, Palmeiras 1x1 Coritiba, Flamengo 0x0 Chapecoense, Bahia 2x1 Atlético-MG, Bragantino 2x1 Fluminense e Athletico-PR 1x1 São Paulo. Flamengo campeão com 82 pontos. Caem Botafogo (43), Internacional (41), Remo e Chapecoense. Grêmio e Mirassol terminam com 44 pontos, empatados em vitórias, saldo, gols pró, confronto direto e vermelhos; o Mirassol fica em 15º pelo amarelo a menos (96 a 97) e o Grêmio em 16º. Antes da rodada, o modelo dava 91,2% de queda ao Internacional, 62,8% ao Grêmio, 37,4% ao Botafogo e 8,6% ao Mirassol; o Z4 que aconteceu era o 2º mais provável (29,4%), atrás de Grêmio e Internacional (56,3%). Na 38ª, o modelo acertou o resultado de 6 dos 10 jogos e o placar exato de Grêmio 1x0 Mirassol; no retrospecto desde a 33ª, 59,0% de acerto em 61 jogos. O Brier da chance de queda dos clubes da briga caiu de 0,28 (26/10) para 0,10 (02/12). Final da Copa do Brasil (06/12) refeita com a fase recente da 38ª: Palmeiras 59,9% e Grêmio 40,1%. Raio-X (números de time) e Ajuste 2027 vão até 02/12 (380 jogos); jogadores, goleiros e cruzamento chute a chute seguem até 29/11. O simulador fica com a tabela final.</p>
+    <p class="bz-note">02/12, 3ª atualização: a simulação da rodada passou a usar, entre as simulações com 5 surpresas (2 empates), a combinação de resultados que mais ocorreu, com o placar mais frequente de cada jogo. As surpresas caem nos jogos mais equilibrados: Athletico-PR 0x0 São Paulo, Bahia 0x0 Atlético-MG, Bragantino 1x0 Fluminense, Grêmio 1x2 Mirassol e Remo 1x0 Corinthians; Cruzeiro 1x0 Internacional e Santos 2x1 Botafogo seguem o favorito. Caem Internacional (17º, 41 pontos, saldo −8), Grêmio (18º, 41, saldo −10), Remo e Chapecoense; o Botafogo escapa em 16º com 43. As probabilidades não mudam.</p>
+    <p class="bz-note">02/12, 2ª atualização: a simulação da rodada deixou de usar o placar mais provável de cada jogo e passou a sortear resultados com a aleatoriedade do campeonato: 5 surpresas nos 10 jogos (2 empates e 3 vitórias do azarão), pela proporção dos últimos 30 dias (peso 2/3) e da temporada (1/3). No cenário: Grêmio 0x1 Mirassol, Cruzeiro 1x0 Internacional, Santos 1x2 Botafogo e Remo 1x2 Corinthians; caem Internacional (17º, 41 pontos), Grêmio (18º, 41), Remo e Chapecoense. As probabilidades não mudam.</p>
+    <p class="bz-note">02/12, manhã: desfalques da 38ª pelas notícias do dia. Novos: Igor Formiga e Lucas Oliveira (Mirassol, 3º amarelo), Bruno Gomes e Gabriel Mercado (Internacional, 3º amarelo), Memphis Depay, Angileri e Lingard (Corinthians, fora da viagem a Belém), Escobar e João Alencar (Santos) e Patrick (Remo). Agora, quando não há reserva da mesma posição entre os titulares recentes, entra o jogador da posição com mais minutos no elenco (antes podia entrar alguém de outra posição). Queda: Internacional 91,3% → 91,2%, Grêmio 63,3% → 62,8%, Botafogo 36,4% → 37,4% e Mirassol 9,0% → 8,6%. Os placares estimados da 38ª não mudam (Grêmio 1x0 Mirassol, Cruzeiro 1x0 Internacional, Santos 2x1 Botafogo); final da Copa do Brasil: Grêmio 32,7%.</p>
+    <p class="bz-note">30/11, 6ª atualização: a simulação da rodada passou a usar o placar estimado da previsão jogo a jogo em cada jogo da 38ª, no lugar de um campeonato sorteado. Resultado: Grêmio 1x0 Mirassol, Cruzeiro 1x0 Internacional, Santos 2x1 Botafogo e Remo 0x1 Corinthians. Grêmio e Mirassol terminam com 44 pontos, empatados até o confronto direto e nos vermelhos (10 a 10); o Mirassol fica em 15º pelo amarelo a menos (95 a 96) e o Grêmio em 16º. Caem Botafogo (43), Internacional (41), Remo e Chapecoense. A tabela Caminho de cada clube usa esse mesmo cenário. As probabilidades não mudam.</p>
+    <p class="bz-note">30/11, 5ª atualização: o cenário rodada a rodada da 38ª foi refeito com a mistura de jogos atípicos da lista de pesos (4 jogos na faixa de peso 0,7 e 2 na de peso 0,4, em vez de 1 e 1 pelo critério antigo de gols), com o desempate completo e as novas premissas. No cenário: Grêmio 3x3 Mirassol, Cruzeiro 2x0 Internacional, Santos 2x1 Botafogo e Remo 2x0 Corinthians; caem Grêmio (17º, 42 pontos) e Internacional (18º, 41). As probabilidades não mudam.</p>
+    <p class="bz-note">30/11, 4ª atualização: o desempate agora segue o regulamento completo: depois de vitórias, saldo e gols pró, vêm o confronto direto (só entre 2 clubes), os cartões vermelhos, os amarelos e o sorteio; antes, depois dos gols pró ia direto para o sorteio. Os cartões da 38ª são sorteados pela média de cada clube. Isso importa em Grêmio x Mirassol: uma vitória do Grêmio por 1 gol empata tudo até o confronto direto, e os dois têm 10 vermelhos; nos amarelos, Grêmio 96 e Mirassol 95 (CBF, via imprensa). Nova seção "Grêmio x Mirassol: desempate nos cartões". Queda: Grêmio 62,7% → 63,3% e Mirassol 9,6% → 9,0%; Internacional (91,3%) e Botafogo (36,4%) não mudam. O simulador de resultados também passou a usar o confronto direto e os cartões.</p>
+    <p class="bz-note">30/11, 3ª atualização: as seções de motivação e pressão saíram do painel. O efeito de distância (motivação) não é mais usado, e a pressão passou a entrar nas probabilidades só como penalidade para quem ainda corre risco de queda e está a até 3 pontos da linha do 17º (cria 8,7% menos e cede 13,5% mais); para os demais, neutra. Na 38ª ficam sob pressão Grêmio, Internacional, Botafogo, Mirassol, Corinthians e Vitória. Continuam o bônus do Grêmio, a penalidade dos rebaixados e o time misto de quem tem a posição definida. Queda: Internacional 89,4% → 91,3%, Grêmio 64,2% → 62,7%, Botafogo 34,9% → 36,4% e Mirassol 11,6% → 9,6%. Grêmio x Mirassol: se o Grêmio vencer, cai com 9,5%.</p>
+    <p class="bz-note">30/11, 2ª atualização: o perfil dos clubes passou a usar os 370 jogos até 29/11 (antes, os 319 até a 32ª), com os mesmos critérios e as mesmas médias e desvios-padrão: dos 51 jogos novos, 4 foram excluídos por expulsão antes dos 70 minutos (Corinthians x Mirassol, São Paulo x Corinthians, Atlético-MG x Corinthians e Corinthians x Grêmio), 12 entram com peso 0,4 e 15 com peso 0,7. Agora são 327 jogos no cálculo. Queda: Internacional 90,3% → 89,4%, Grêmio 63,8% → 64,2%, Botafogo 34,7% → 34,9% e Mirassol 11,1% → 11,6%; final da Copa do Brasil: Grêmio 32,7%. Pressão (referência): só tem pressão quem ainda pode cair naquela simulação e está a até 3 pontos da linha do 17º; quem não corre risco de queda, já caiu ou briga só pela Libertadores fica sem efeito de pressão. Na 38ª: Grêmio, Internacional, Botafogo, Mirassol, Corinthians e Vitória (cria 8,7% menos e cede 13,5% mais). Não muda as probabilidades.</p>
+    <p class="bz-note">30/11: domingo (29/11), 37ª rodada: Corinthians 3x1 Grêmio (Wallace, do Grêmio, expulso; desfalca contra o Mirassol, mas joga a final da Copa do Brasil), Mirassol 3x0 Athletico-PR, Internacional 1x0 Bragantino, Coritiba 2x2 Flamengo, Vitória 2x3 Santos e Atlético-MG 0x2 Vasco. Os jogos de sexta e sábado (Fluminense 0x1 Cruzeiro e Botafogo 1x2 Bahia) agora entram com o xG real do FotMob e peso cheio. Raio-X, Jogadores e Ajuste 2027 vão até 29/11 (370 jogos). Escalações da 38ª com os desfalques do FotMob: no Cruzeiro, Otávio e Jonathan Jesus suspensos (Cássio no gol); no Fluminense, Samuel Xavier, Acosta, Riquelme e Castillo suspensos; no Botafogo, Marçal suspenso; no Grêmio, Wallace suspenso e Nardoni lesionado. Queda: Internacional 94,0% → 90,3%, Grêmio 36,6% → 63,8%, Botafogo 17,4% → 34,7%, Mirassol 37,3% → 11,1% e Corinthians 14,7% → praticamente zero. Grêmio x Mirassol (02/12) decide: se o Grêmio vencer, cai com 11,6%; empate ou derrota o rebaixam. Final da Copa do Brasil: Palmeiras 67,4% e Grêmio 32,6%. Retrospecto: 4 acertos nos 6 jogos de domingo; 58,8% em 51 jogos.</p>
+    <p class="bz-note">29/11: sexta (27/11), Fluminense 0x1 Cruzeiro (Jonathan Jesus, do Cruzeiro, expulso; desfalca na 38ª); sábado (28/11), Botafogo 1x2 Bahia, e o Palmeiras é campeão da Libertadores (1x0 Estudiantes), o que abre uma vaga a mais no Brasileirão. Sem acesso ao FotMob nesta atualização, os dois jogos entram na fase recente com peso 0,5 e um xG aproximado pelos chutes (Fluminense 21, Botafogo 22) e pelo placar; o Raio-X e a aba Jogadores seguem até 26/11. Nova premissa: clube com a posição final já definida numa simulação (não alcança ninguém acima nem é alcançado por ninguém abaixo) tende a ir com time misto e cria 15% menos e cede 15% mais. Hoje isso vale sempre para Flamengo, Palmeiras, Cruzeiro, Remo e Chapecoense, e na 38ª também para o Fluminense em 74% das simulações. Queda: Internacional 96,4% → 94,0%, Mirassol 43,8% → 37,3%, Grêmio 38,2% → 36,6%, Botafogo 5,5% → 17,4% e Corinthians 16,0% → 14,7%.</p>
+    <p class="bz-note">27/11, à tarde: o efeito do descanso foi reestimado nos 362 jogos com o estilo de jogo de cada clube. Mandante cansado não cria menos (antes: 18% menos); visitante cansado cria de 3% a 15% menos, conforme seja reativo ou protagonista (antes: 12% para todos). Queda: Grêmio 42,2% → 38,2%, Mirassol 40,3% → 43,8%, Corinthians 16,2% → 16,0%, Internacional 96,6% → 96,4% e Botafogo 4,7% → 5,5%. Grêmio x Mirassol (38ª): vitória do Grêmio de 38,8% para 44,5%.</p>
+    <p class="bz-note">Atualizado em 27/11. Quinta (26/11): São Paulo 3x1 Remo, da 37ª. O descanso agora usa as datas e horários reais da 37ª (27 a 29/11) e da 38ª (toda na quarta, 02/12, às 21h30). Antes valia uma data provisória que dava 4 dias para todos. Com isso, quem joga a 37ª no domingo à noite chega à 38ª com só 3,1 dias de descanso: Grêmio e Mirassol no confronto direto, Internacional contra o Cruzeiro (5,1 dias) e Corinthians contra o Remo (6,1 dias). Queda: Grêmio 37,9% → 42,2%, Mirassol 42,5% → 40,3%, Corinthians 17,6% → 16,2%, Internacional 96,3% → 96,6% e Botafogo 5,7% → 4,7%. No cenário rodada a rodada, agora entram placares fora do padrão na mesma proporção da temporada (veja a seção). Em 26/11: Terça (24/11): Chapecoense 3x0 Palmeiras, jogo da 37ª antecipado, com o Palmeiras todo reserva antes da final da Libertadores (28/11); por isso esse jogo não entra na fase recente do Palmeiras nem no XI titular dele, e na da Chapecoense vale metade. Quarta (25/11): Atlético-MG 1x1 Corinthians, com Thiago Borbas (Atlético-MG) expulso aos 66 minutos, o que fecha a 36ª. Garro e Victor Hugo voltaram a jogar e saíram da lista de ausentes; Yuri Alberto cumpriu a suspensão. Os três jogos de 23/11 agora entram com o xG real do FotMob. Nova premissa: contra o Mirassol (38ª, 02/12), o Grêmio só poupa jogadores para a final da Copa do Brasil se já estiver livre da queda; enquanto puder cair, vai com o time completo, porque permanecer na Série A é a prioridade. Antes da 38ª, o Grêmio ainda pode cair em todas as simulações, então joga completo em todas. Queda: Grêmio 36,6% → 37,8%, Mirassol 35,8% → 42,6%, Corinthians 26,0% → 17,4%, Internacional 95,9% → 96,3% e Botafogo 5,7% → 5,8%. Sem a premissa do time completo, o Grêmio estaria em 42,4% e o Mirassol em 38,4%. Na 37ª, Corinthians x Grêmio e Mirassol x Athletico-PR (29/11) são os jogos que mais mexem com a queda; na 38ª tem Grêmio x Mirassol. Final da Copa do Brasil (aba própria): Palmeiras 64,2% e Grêmio 35,8%. Até 24/11: Nova versão do modelo: cada clube entra nos jogos que faltam com o XI titular (quem mais começou nos últimos 5 jogos, sem média), avaliado jogador a jogador (goleiro pelo mérito ajustado, finalizadores, criação e linha); veja a seção Escalações prováveis. Com isso o Grêmio sobe de 30,7% para 36,6% de queda (XI com menos criação que o habitual), o Corinthians cai de 32,3% para 26,0%, o Mirassol fica em 35,8% e o Internacional vai a 95,9%. Clubes já rebaixados (Remo e Chapecoense) agora rendem bem menos nas simulações: criam 12% menos e cedem 12% mais. Jogos de segunda (23/11): Santos 0x2 Grêmio, Internacional 2x5 Vitória e Botafogo 1x1 São Paulo (fase recente desses três jogos pelo placar, com peso 0,5, até haver xG). Falta Atlético-MG x Corinthians (25/11). Fim de semana da 36ª: Palmeiras 1x1 Flamengo (Flamengo campeão), Bahia 0x1 Coritiba, Chapecoense 1x2 Cruzeiro, Athletico-PR 4x2 Remo, Fluminense 1x0 Mirassol e Bragantino 1x0 Vasco. Faltam Internacional x Vitória e Santos x Grêmio (23/11) e Atlético-MG x Corinthians (25/11), entre outros. Bruno Santos (Mirassol) tem 1 jogo de suspensão pela frente. Antes, a 35ª rodada completa. Quarta (18/11): Coritiba 0x1 Santos, Remo 2x0 Chapecoense, Flamengo 2x1 Athletico-PR, Cruzeiro 2x1 Palmeiras, Corinthians 4x0 Botafogo e Grêmio 0x0 Bahia. Quinta (19/11): Vasco 2x1 Internacional, Vitória 2x1 Bragantino e São Paulo 0x1 Fluminense. Vasco garantido matematicamente: saiu do grupo dos desfalques. Mercado e Maripán (Inter) cumpriram suspensão. Suspensões cumpridas retiradas; Yuri Alberto (2 jogos no STJD) ainda desfalca contra o Atlético-MG. Inclui também a 34ª rodada completa (Palmeiras 6x1 Remo, Cruzeiro 3x2 Bahia e Vitória 0x3 Fluminense fecharam a rodada) e as semifinais da Copa do Brasil, que entram só na fase recente (Grêmio e Palmeiras vão à final em 06/12). Em 14/11: Mirassol 0x0 Atlético-MG (abertura da 35ª) e Chapecoense 0x2 Vasco (jogo atrasado da 21ª); Bruno Santos (Mirassol) cumpriu mais um jogo de suspensão. Desde 17/11, desfalques considerados só para os clubes que ainda podem cair (hoje 7: Grêmio, Internacional, Vitória, Corinthians, Mirassol, Coritiba e Botafogo).</p>
+    </details>
+    <style>.bz-hist { margin: 0 0 var(--cds-gap-xs); } .bz-hist summary { cursor: pointer; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); } .bz-hist[open] summary { margin-bottom: var(--cds-gap-xs); }</style>
+    <p class="bz-take dash-skeleton" id="takeaway" data-source="clubes">—</p>
+    <p class="bz-take" id="take27" hidden>A temporada 2027 ainda não começou. Os 20 participantes e o ponto de partida de cada um estão em Participantes 2027; as demais abas são preenchidas a partir da 1ª rodada. As chances de título e de queda só aparecem depois da 10ª rodada, quando o modelo já tiver jogos suficientes de 2027.</p>
+    <div id="met27" hidden>
+    <p><b>Como o modelo funciona.</b> As mesmas premissas de 2026, com os ajustes do backtest da temporada. São 100 mil simulações dos jogos que faltam, e os gols esperados de cada jogo combinam cinco partes:</p>
+    <p><b>Perfil do clube:</b> as chances criadas e cedidas em casa e fora (xG e grandes chances, em desvios-padrão da liga), cruzadas com o mando oposto do adversário. Na largada vale a premissa inicial (aba Participantes 2027): o perfil de 2026 para quem ficou e o da Série B convertido para a Série A nos promovidos; a cada rodada os jogos de 2027 ganham peso (meia-vida de 8 jogos). Mesmos pesos por jogo: 1 dentro de 1 desvio-padrão, 0,7 entre 1 e 2 e 0,4 acima de 2; ficam de fora os jogos com expulsão antes dos 70 minutos.</p>
+    <p><b>Escalação provável:</b> cada clube entra com o XI titular (quem mais começou os últimos 5 jogos), avaliado jogador a jogador: goleiro pelo mérito ajustado, finalizadores, criação e linha defensiva.</p>
+    <p><b>Fase recente:</b> os últimos 6 jogos, 3 em casa e 3 fora, em todas as competições (xG criado e cedido e pontos).</p>
+    <p><b>Descanso e estilo de jogo:</b> pelas datas reais de todas as competições. O visitante cansado (até 3,5 dias) cria menos, mais quando é protagonista e menos quando é reativo; perto de decisão de copa, entra o rodízio de titulares.</p>
+    <p><b>Situação na tabela:</b> quem ainda corre risco de queda e está a até 3 pontos da linha do 17º joga sob pressão e cria 8,7% menos e cede 13,5% mais (para os demais a pressão é neutra); clubes já rebaixados criam 12% menos e cedem 12% mais; clubes com a posição final já definida numa simulação criam 15% menos e cedem 15% mais. Premissas específicas de clubes em 2026 (como o bônus do Grêmio) não valem.</p>
+    <p>Mando de campo: o mandante cria 5% mais e o visitante 5% menos (ajuste para 2027). O placar de cada jogo sai de uma distribuição de Poisson, com ajuste de empates de 0,08; o desempate segue o regulamento: vitórias, saldo, gols pró, confronto direto (só quando exatamente 2 clubes seguem empatados), menos cartões vermelhos, menos amarelos e sorteio.</p>
+    </div>
+    <div id="met26">
+    <p><b>Como o modelo funciona.</b> São 100 mil simulações dos jogos que faltam. Os gols esperados de cada jogo combinam cinco partes:</p>
+    <p><b>Perfil do clube:</b> as chances criadas e cedidas em casa e fora (xG e grandes chances, em desvios-padrão da liga), cruzadas com o mando oposto do adversário. Usa 327 dos 370 jogos até 29/11, com peso 1 para os jogos dentro de 1 desvio-padrão, 0,7 entre 1 e 2 e 0,4 acima de 2; ficam de fora os jogos com expulsão antes dos 70 minutos.</p>
+    <p><b>Escalação provável:</b> cada clube entra com o XI titular (quem mais começou os últimos 5 jogos), avaliado jogador a jogador: goleiro pelo mérito ajustado, finalizadores, criação e linha defensiva.</p>
+    <p><b>Fase recente:</b> os últimos 6 jogos, 3 em casa e 3 fora, em todas as competições (xG criado e cedido e pontos).</p>
+    <p><b>Descanso e estilo de jogo:</b> pelas datas reais de todas as competições. Nos 362 jogos, o mandante com até 3,5 dias de descanso não criou menos; o visitante cansado criou cerca de 10% menos, mais quando é protagonista (até 15%, no caso do Flamengo) e menos quando é reativo (cerca de 3%), conforme o índice de estilo de cada clube (seção Estilo de jogo). Perto de decisão de copa, entra o rodízio de titulares.</p>
+    <p><b>Situação na tabela:</b> o Grêmio, que vai à Libertadores pela Copa do Brasil se escapar, cria 5% mais e cede 5% menos enquanto puder cair, e não poupa titulares contra o Mirassol; quem ainda corre risco de queda e está a até 3 pontos da linha do 17º joga sob pressão e cria 8,7% menos e cede 13,5% mais (para os demais clubes a pressão é neutra); clubes já rebaixados criam 12% menos e cedem 12% mais; e clubes com a posição final já definida naquela simulação (sem poder alcançar ninguém acima nem ser alcançados por ninguém abaixo) tendem a ir com time misto e criam 15% menos e cedem 15% mais.</p>
+    <p>O placar de cada jogo sai de uma distribuição de Poisson, com um pequeno ajuste para empates; o desempate segue o regulamento: vitórias, saldo, gols pró, confronto direto (só quando exatamente 2 clubes seguem empatados), menos cartões vermelhos, menos amarelos e sorteio, com os cartões da 38ª sorteados pela média de cada clube.</p>
+    </div>
+  </header>
+
+  <style>
+  .bz > [hidden] { display: none !important; }
+  .bz-tabs { display: flex; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); }
+  .bz-tabs button { font: inherit; font-size: var(--cds-font-size-body); background: none; border: 0; border-bottom: 2px solid transparent; padding: var(--cds-pad-xs) var(--cds-pad-sm); color: var(--color-fg-muted); cursor: pointer; margin-bottom: -1px; }
+  .bz-tabs button[aria-selected=true] { color: var(--color-fg); border-bottom-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+  .sim-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--cds-gap-lg); align-items: start; }
+  .sim-lista { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--cds-gap-md); }
+  .sim-jogo { display: grid; grid-template-columns: 1fr auto 1fr; gap: 4px; }
+  .sim-op { font: inherit; font-size: var(--cds-font-size-caption); display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 6px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); cursor: pointer; min-width: 4.5rem; }
+  .sim-op .n { font-weight: var(--cds-font-weight-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .sim-op .p { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .sim-op:hover { border-color: var(--color-fg-muted); }
+  .sim-op.on { background: color-mix(in srgb, var(--color-accent, var(--color-fg)) 14%, var(--color-bg)); border-color: var(--color-fg); }
+  .sim-op.on .p { color: var(--color-fg); }
+  .sim-btn { font: inherit; font-size: var(--cds-font-size-caption); padding: 3px 10px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); cursor: pointer; }
+  .sim-side { position: sticky; top: 0; }
+  .sim-bloco { display: flex; flex-direction: column; gap: 3px; padding-bottom: 6px; border-bottom: 1px solid var(--color-border-line); }
+  .sim-placar { display: flex; align-items: center; gap: 6px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .sim-placar input { font: inherit; width: 3.2em; padding: 2px 4px; text-align: center; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); }
+  .sim-placar.on input { border-color: var(--color-fg); font-weight: 600; }
+  .sim-x { font: inherit; font-size: var(--cds-font-size-caption); background: none; border: 0; color: var(--color-fg-muted); text-decoration: underline; cursor: pointer; padding: 0 2px; }
+  </style>
+
+  <style>
+  .bz-anos { display: inline-flex; align-self: flex-start; gap: 2px; padding: 2px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+  .bz-anos button { font: inherit; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); background: none; border: 0; border-radius: var(--cds-radius); padding: 4px 16px; color: var(--color-fg-muted); cursor: pointer; }
+  .bz-anos button[aria-pressed=true] { background: var(--color-fg); color: var(--color-bg); }
+  #ano2027 { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+  #ano2027 > [hidden], #ano2027 .ch27[hidden] { display: none !important; }
+  .bz-vazio { display: flex; align-items: center; justify-content: center; min-height: inherit; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); border: 1px dashed var(--color-border-line); border-radius: var(--cds-radius); }
+  </style>
+  <div class="bz-anos" role="group" aria-label="Temporada"><button type="button" data-ano="2026" aria-pressed="true">2026</button><button type="button" data-ano="2027" aria-pressed="false">2027</button></div>
+
+  <div class="bz-tabs" role="tablist">
+    <button type="button" role="tab" data-tab="painel" aria-selected="true">Painel</button>
+    <button type="button" role="tab" data-tab="sim" aria-selected="false">Simulador de resultados</button>
+    <button type="button" role="tab" data-tab="retro" aria-selected="false">Retrospecto</button>
+    <button type="button" role="tab" data-tab="raiox" aria-selected="false">Raio-X da temporada</button>
+    <button type="button" role="tab" data-tab="jog" aria-selected="false">Jogadores</button>
+    <button type="button" role="tab" data-tab="cdb" aria-selected="false">Final da Copa do Brasil</button>
+    <button type="button" role="tab" data-tab="wf" aria-selected="false">Ajuste para 2027</button>
+    <button type="button" role="tab" data-tab="serieb" aria-selected="false">Série B</button>
+    <button type="button" role="tab" data-tab="t2026" aria-selected="false">2026 consolidado</button>
+    <button type="button" role="tab" data-tab="p2027" aria-selected="false">Participantes 2027</button>
+    <button type="button" role="tab" data-tab="transf" aria-selected="false">Transferências</button>
+    <button type="button" role="tab" data-tab="cdb27" aria-selected="false">Copa do Brasil 2027</button>
+    <button type="button" role="tab" data-tab="lib27" aria-selected="false">Libertadores 2027</button>
+  </div>
+
+  <section class="bz-card" id="t2026" hidden>
+    <h2>Brasileirão 2026: resultados consolidados</h2>
+    <p class="bz-note">Os 380 jogos do campeonato, encerrado em 02/12. Classificação com o desempate do regulamento; gols, xG e pontos pelo desempenho (xPts, quanto o clube somaria se cada jogo terminasse conforme as chances criadas e cedidas) vêm do FotMob. Situação para 2027 pela regra de vagas usada no painel: com o Palmeiras campeão da Libertadores, a vaga direta vai até o 5º, a pré até o 7º, e o Grêmio vai pela Copa do Brasil.</p>
+    <div class="bz-grid" id="t26-kpis" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));margin-bottom:var(--cds-gap-md)"></div>
+    <p class="bz-sub">Classificação final</p>
+    <div class="bz-scroll" style="overflow-x:auto"><table id="t26-tab" style="min-width:56rem"><thead><tr><th>#</th><th class="l">Clube</th><th>Pts</th><th class="hide-sm">V-E-D</th><th>Gols</th><th>SG</th><th>xG / xG contra</th><th>xPts</th><th class="hide-sm">Posição pelo xPts</th><th class="hide-sm">Pts/jogo casa / fora</th><th class="l">Situação para 2027</th></tr></thead><tbody></tbody></table></div>
+    
+  </section>
+
+  <section class="bz-card" id="p2027" hidden>
+    <h2>Série A 2027: os 20 participantes e o ponto de partida do modelo</h2>
+    <p class="bz-note">Ficam os 16 primeiros de 2026 e sobem Novorizontino, Juventude, Vila Nova e Fortaleza. Para quem ficou, o perfil é o dos 380 jogos de 2026, com os pesos do modelo (sem os jogos com expulsão antes dos 70 minutos; atípicos valem 0,7 ou 0,4). Para os promovidos, é o perfil da Série B convertido para a Série A (criados ×0,89, cedidos ×1,41; detalhes na aba Série B). Valores em xG por jogo. A força inicial ordena os clubes pelo saldo médio de xG (criado − cedido, média de casa e fora). É só o ponto de partida: não considera contratações, saídas ou troca de técnico, e a partir da 1ª rodada os jogos de 2027 vão ocupando o lugar dessa premissa. Configuração de 2027: mando +5% e ajuste de empates 0,08 (aba Ajuste para 2027).</p>
+    <div class="bz-scroll" style="overflow-x:auto"><table id="p27-tab" style="min-width:52rem"><thead><tr><th>Força inicial</th><th class="l">Clube</th><th class="l">Origem</th><th class="hide-sm">Pts em 2026</th><th>xG casa</th><th>xG contra casa</th><th>xG fora</th><th>xG contra fora</th><th>Saldo de xG por jogo</th></tr></thead><tbody></tbody></table></div>
+    
+  </section>
+
+  <section class="bz-card" id="transf" hidden>
+    <h2>Portal de transferências da Série A 2027</h2>
+    <p class="bz-note" id="tf-meta">—</p>
+    <p class="bz-note">Chegadas e saídas dos 20 clubes da Série A 2027, atualizadas todo dia às 19h51 por uma busca automática na imprensa esportiva e nos anúncios dos clubes (a partir de janeiro, também na tabela de transferências da Foot Mercato). Status: <b>Assinado</b> = anunciado ou oficializado pelo clube (inclui renovações e fins de empréstimo confirmados); <b>Negociação</b> = acerto noticiado ainda sem assinatura, ou conversas em andamento; <b>Rumor</b> = interesse, sondagem ou tendência noticiada, sem negociação confirmada. Passe o mouse no nome do jogador para ver os detalhes. Quando a temporada começar, o XI de cada clube no modelo vem das escalações reais; até lá, o portal serve para acompanhar o que muda nos elencos em relação à premissa de 2026.</p>
+    <div class="bz-ctrl">
+      <label>Clube <select id="tf-clube"><option value="todos">Todos</option></select></label>
+      <label>Status <select id="tf-status"><option value="todos">Todos</option><option value="Assinado">Assinado</option><option value="Negociação">Negociação</option><option value="Rumor">Rumor</option></select></label>
+      <span id="tf-cont"></span>
+    </div>
+    <div class="bz-grid">
+      <div>
+        <p class="bz-sub">Resumo por clube</p>
+        <div class="bz-scroll"><table id="tf-res"><thead><tr><th class="l">Clube</th><th>Chegadas assinadas</th><th>Saídas assinadas</th><th>Negociação</th><th>Rumor</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div>
+        <p class="bz-sub">Movimentações</p>
+        <div class="bz-scroll" style="overflow-x:auto"><table id="tf-tab" style="min-width:46rem"><thead><tr><th class="l">Data</th><th class="l">Jogador</th><th class="l hide-sm">Posição</th><th class="l">Clube de origem</th><th></th><th class="l">Clube de destino</th><th class="l hide-sm">Tipo</th><th class="l">Status</th><th class="l hide-sm">Fonte</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+    
+  </section>
+
+  <section class="bz-card cp27" id="cdb27" data-comp="Copa do Brasil" hidden>
+    <h2>Copa do Brasil 2027: todas as fases</h2>
+    <p class="bz-note">128 clubes, de 06/01 a 05/12. Os 20 da Série A entram na 5ª fase; os demais participantes (estaduais, seletivas e ranking da CBF) entram na lista quando a CBF publicar a tabela básica. Todos os jogos de todas as fases e de todos os clubes entram aqui e alimentam a aba Jogadores. As chances saem depois de cada sorteio, com o mesmo modelo do Brasileirão: 100 mil simulações do mata-mata, em ida e volta (pênaltis 50% para cada lado) e final em jogo único. Clubes de fora da Série A usam o perfil da própria divisão no FotMob, convertido para o nível da Série A como foi feito com a Série B. Datas: calendário da CBF de 09/10/2026 (Gazeta Esportiva, Diário do Nordeste, BNews).</p>
+    <div class="bz-ctrl"><label>Clube <select class="cp-clube"><option value="todos">Todos</option></select></label><span class="cp-cont"></span></div>
+    <p class="bz-sub">Fases e calendário</p>
+    <div class="bz-scroll" style="overflow-x:auto"><table class="cp-fases" style="min-width:46rem"><thead><tr><th class="l">Fase</th><th class="l">Datas</th><th class="l">Formato</th><th class="l">Quem entra</th><th class="l hide-sm">Observação</th></tr></thead><tbody></tbody></table></div>
+    <div class="bz-grid" style="margin-top: var(--cds-gap-lg)">
+      <div>
+        <p class="bz-sub">Participantes</p>
+        <div class="bz-scroll"><table class="cp-clubes"><thead><tr><th class="l">Clube</th><th class="l">Entra em</th><th class="l hide-sm">Como se classificou</th><th class="l">Situação</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div>
+        <p class="bz-sub">Chance de passar de fase e de ser campeão</p>
+        <div class="bz-scroll"><table class="cp-chances"><thead><tr><th class="l">Clube</th><th class="l">Fase atual</th><th>Passa de fase</th><th>Quartas</th><th>Semifinal</th><th>Final</th><th>Campeão</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+    <p class="bz-sub" style="margin-top: var(--cds-gap-lg)">Jogos de todas as fases</p>
+    <div class="bz-scroll" style="overflow-x:auto"><table class="cp-jogos" style="min-width:40rem"><thead><tr><th class="l">Data</th><th class="l">Fase</th><th class="l">Mandante</th><th>Placar</th><th class="l">Visitante</th><th class="l">Classificado</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section class="bz-card cp27" id="lib27" data-comp="Libertadores" hidden>
+    <h2>Libertadores 2027: todas as fases</h2>
+    <p class="bz-note">47 clubes, de 03/02 a 27/11, com pausa durante a Copa do Mundo Feminina (24/06 a 25/07). O Brasil tem 8 clubes: 7 vagas mais o Palmeiras, campeão de 2026. Todos os jogos, de todos os clubes, entram aqui e alimentam a aba Jogadores. As chances saem depois de cada sorteio (grupos em 17/03, mata-mata em 02/06), com o mesmo modelo; clubes estrangeiros usam o perfil do FotMob na liga de cada país, convertido para o nível da Série A pelos jogos entre clubes brasileiros e estrangeiros na Libertadores e na Sul-Americana. Lista de classificados em 29/11/2026 (Tribuna de Jundiaí, Trivela); as vagas restantes entram quando forem definidas. Datas: calendário da Conmebol de 25/08/2026 (Flashscore, Diário do Nordeste).</p>
+    <div class="bz-ctrl"><label>Clube <select class="cp-clube"><option value="todos">Todos</option></select></label><span class="cp-cont"></span></div>
+    <p class="bz-sub">Fases e calendário</p>
+    <div class="bz-scroll" style="overflow-x:auto"><table class="cp-fases" style="min-width:46rem"><thead><tr><th class="l">Fase</th><th class="l">Datas</th><th class="l">Formato</th><th class="l">Quem entra</th><th class="l hide-sm">Observação</th></tr></thead><tbody></tbody></table></div>
+    <div class="bz-grid" style="margin-top: var(--cds-gap-lg)">
+      <div>
+        <p class="bz-sub">Participantes</p>
+        <div class="bz-scroll"><table class="cp-clubes"><thead><tr><th class="l">Clube</th><th class="l">Entra em</th><th class="l hide-sm">Como se classificou</th><th class="l">Situação</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div>
+        <p class="bz-sub">Chance de passar de fase e de ser campeão</p>
+        <div class="bz-scroll"><table class="cp-chances"><thead><tr><th class="l">Clube</th><th class="l">Fase atual</th><th>Passa de fase</th><th>Quartas</th><th>Semifinal</th><th>Final</th><th>Campeão</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+    <p class="bz-sub" style="margin-top: var(--cds-gap-lg)">Jogos de todas as fases</p>
+    <div class="bz-scroll" style="overflow-x:auto"><table class="cp-jogos" style="min-width:40rem"><thead><tr><th class="l">Data</th><th class="l">Fase</th><th class="l">Mandante</th><th>Placar</th><th class="l">Visitante</th><th class="l">Classificado</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  
+
+  <section class="bz-card" id="serieb" hidden>
+    <h2>Série B 2026: dados consolidados dos clubes que subiram</h2>
+    <p class="bz-note">Dados do FotMob (estatísticas da temporada). Sobem Novorizontino (campeão) e Juventude (vice) direto, e Vila Nova e Fortaleza pelos playoffs. A conversão de nível vem de quem fez esse caminho: os quatro que subiram em 2025 (Coritiba, Athletico-PR, Chapecoense e Remo) criaram 11% menos xG e cederam 41% mais na Série A 2026 do que na Série B 2025.</p>
+
+    <p class="bz-sub">Promovidos: projeção para a Série A</p>
+    <p class="bz-note">xG por jogo na Série B convertido para a Série A. "Posição pelo xG" é onde a diferença entre xG criado e cedido colocaria o clube na Série A 2026. As quatro linhas de referência mostram o que a conversão previa e o que aconteceu com quem subiu em 2025.</p>
+    <div class="bz-scroll"><table id="sb-prom"><thead><tr><th class="l">Clube</th><th class="l hide-sm">Como subiu</th><th>xG Série B</th><th>xG contra Série B</th><th>xG Série A (proj.)</th><th>xG contra Série A (proj.)</th><th>Diferença</th><th>Posição pelo xG</th></tr></thead><tbody></tbody></table></div>
+
+    <p class="bz-sub" style="margin-top:var(--cds-gap-lg)">Perfil consolidado em casa e fora (premissa do modelo de 2027)</p>
+    <p class="bz-note">Os 38 jogos da Série B mais os playoffs, jogo a jogo (FotMob), com os mesmos pesos da Série A: jogos com expulsão antes dos 70 minutos ficam de fora e os atípicos valem 0,7 ou 0,4. Valores por jogo, ponderados. As colunas "na Série A" aplicam a conversão de nível (criados ×0,89, cedidos ×1,41) e são o ponto de partida desses clubes no modelo de 2027; a partir da 1ª rodada, os jogos da Série A vão substituindo essa premissa.</p>
+    <div class="bz-scroll" style="overflow-x:auto"><table id="sb-cons" style="min-width:52rem"><thead><tr><th class="l">Clube</th><th class="l">Mando</th><th>Jogos (peso)</th><th>Pts/jogo</th><th>Gols pró</th><th>Gols contra</th><th>xG</th><th>xG contra</th><th class="hide-sm">Grandes chances</th><th class="hide-sm">Grandes chances contra</th><th>xG na Série A</th><th>xG contra na Série A</th></tr></thead><tbody></tbody></table></div>
+
+    <p class="bz-sub" style="margin-top:var(--cds-gap-lg)">Classificação final da Série B</p>
+    <div class="bz-scroll"><table id="sb-tab"><thead><tr><th>#</th><th class="l">Clube</th><th>Pts</th><th class="hide-sm">V-E-D</th><th>SG</th><th>xG/jogo</th><th>xG contra/jogo</th><th class="hide-sm">Grandes chances</th><th class="hide-sm">Posse</th><th class="l">Situação</th></tr></thead><tbody></tbody></table></div>
+    
+  </section>
+
+  <section class="bz-card" id="jogadores" hidden>
+    <h2>Jogadores: melhores e piores por métrica</h2>
+    <p class="bz-note">Escolha a métrica, a ordem e os filtros. São todos os jogadores de linha com 300 minutos ou mais nos 380 jogos do campeonato e todos os goleiros, com as mesmas métricas do Raio-X: finalização (gols − xG, colocação do chute, efeito dos goleiros), pênaltis, criação (assistências e xA), defesa (xG impedido, bloqueios, cortes, desarmes, erros) e o mérito ajustado dos goleiros. Para comparar jogadores com tempos de jogo diferentes, use o filtro de minutos e a opção por 90 minutos. Verde e vermelho marcam desvios acima e abaixo do esperado. Fonte: FotMob.</p>
+    <div class="bz-ctrl" id="jg-ctrl"></div>
+    <p class="bz-note" id="jg-desc" style="margin:0 0 var(--cds-gap-sm)"></p>
+    <div class="bz-scroll" style="overflow-x:auto">
+      <table id="jg-tab"><thead></thead><tbody></tbody></table>
+    </div>
+    
+  </section>
+
+  <section class="bz-card" id="ajuste2027" hidden>
+    <h2>Backtest da temporada inteira e ajuste do modelo para 2027</h2>
+    <p class="bz-note">Os 380 jogos de 2026 foram previstos em ordem cronológica, cada um só com os jogos anteriores a ele, como se o modelo estivesse rodando ao vivo desde a 1ª rodada (os 22 primeiros jogos servem só de base). Os parâmetros foram escolhidos no 1º turno e conferidos no 2º turno, que o ajuste não viu. Entra o núcleo do modelo (perfil de chances criadas e cedidas); desfalques, descanso e motivação não têm histórico da temporada inteira e ficam de fora deste teste. Log loss e Brier: menor é melhor.</p>
+
+    <p class="bz-sub">O que muda para 2027</p>
+    <div class="bz-scroll">
+      <table id="wf-params" data-source="wf_params">
+        <thead><tr><th class="l">Parâmetro</th><th class="l">2026</th><th class="l">Recomendado para 2027</th><th class="l hide-sm">Por quê</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="bz-grid" style="margin-top: var(--cds-gap-lg)">
+      <div>
+        <p class="bz-sub">Desempenho por período</p>
+        <table id="wf-tab" data-source="wf_tab">
+          <thead><tr><th class="l">Período</th><th class="l">Modelo</th><th>Jogos</th><th>Log loss</th><th>Brier</th><th>Acerto</th><th class="hide-sm">Empates prev. / reais</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div>
+        <p class="bz-sub">Erro ao longo da temporada</p>
+        <p class="bz-note">Log loss médio a cada 30 jogos, em ordem cronológica (menor é melhor).</p>
+        <div class="bz-chart" id="wf-chart" data-source="wf_evo"></div>
+      </div>
+    </div>
+
+    <div class="bz-grid" style="margin-top: var(--cds-gap-lg)">
+      <div>
+        <p class="bz-sub">Sensibilidade de cada parâmetro</p>
+        <p class="bz-note">Para cada valor, o melhor log loss no 1º turno (ajuste) e o resultado dessa mesma configuração no 2º turno (teste).</p>
+        <div class="bz-scroll">
+          <table id="wf-sens" data-source="wf_sens">
+            <thead><tr><th class="l">Parâmetro</th><th>Valor</th><th>Ajuste</th><th>Teste</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <p class="bz-sub">Calibração do modelo recomendado</p>
+        <p class="bz-note">Chance prevista por faixa contra a frequência real, nos 358 jogos testados (3 previsões por jogo).</p>
+        <table id="wf-cal" data-source="wf_cal">
+          <thead><tr><th class="l">Faixa prevista</th><th>Previsto</th><th>Aconteceu</th><th>n</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <style>
+  .rx-ficha { display: grid; gap: var(--cds-gap-sm); }
+  .rx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--cds-gap-sm); }
+  .rx-kpi { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .rx-kpi .k { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .rx-kpi .v { font-weight: 600; font-size: var(--cds-font-size-body); font-variant-numeric: tabular-nums; }
+  .rx-txt { margin: 0; font-size: var(--cds-font-size-body); line-height: 1.5; max-width: 60rem; }
+  .bz tr.rx-on td { background: color-mix(in srgb, var(--color-fg) 7%, transparent); font-weight: 600; }
+  </style>
+
+  <section class="bz-card" id="raiox" hidden>
+    <h2>Raio-X da temporada: o que explica a posição de cada clube</h2>
+    <p class="bz-note y27-ref" hidden><b>Temporada 2026 como referência.</b> Até o fim dos campeonatos estaduais de 2027, este Raio-X segue com os números de 2026, que são a base do modelo até lá. Depois dos estaduais, com jogos suficientes para o modelo ter uma base mais próxima da realidade, ele passa a mostrar a Série A 2027.</p>
+    <p class="bz-note">Os 380 jogos do campeonato, até a 38ª rodada (02/12). "Pontos pelo desempenho" (xPts) é quanto cada clube somaria se cada jogo terminasse conforme as chances criadas e cedidas (xG daquele jogo). A diferença para os pontos reais mostra quem está acima ou abaixo do que produz, e por quê: pontaria (gols contra xG) ou defesa e goleiro (gols sofridos contra xG contra).</p>
+
+    <div class="bz-ctrl"><label>Clube <select id="rx-sel"></select></label></div>
+    <div class="rx-ficha" id="rx-ficha">
+      <p class="bz-sub" id="rx-nome">—</p>
+      <div class="rx-kpis" id="rx-kpis"></div>
+      <p class="rx-txt"><b>Por que está assim.</b> <span id="rx-diag">—</span></p>
+      <p class="rx-txt"><b>Perspectiva.</b> <span id="rx-persp">—</span></p>
+      <p class="rx-txt"><b>Quem explica os números.</b> <span id="rx-jog">—</span></p>
+      <div class="bz-grid">
+        <div>
+          <p class="bz-note">Finalizadores mais acima e mais abaixo do xG (gols − xG; pênaltis: convertidos/batidos).</p>
+          <table id="rx-jog-tab" data-source="raiox">
+            <thead><tr><th class="l">Jogador</th><th>Gols</th><th>xG</th><th>Gols − xG</th><th class="hide-sm">Chutes</th><th class="hide-sm">Pênaltis</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div>
+          <p class="bz-note">Goleiros: gols sofridos contra o xG dos chutes no alvo (xGOT). Positivo = evitou mais gols que o esperado.</p>
+          <table id="rx-gk-tab" data-source="raiox">
+            <thead><tr><th class="l">Goleiro</th><th>Chutes no alvo</th><th>xGOT</th><th>Sofridos</th><th>Gols evitados</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="bz-grid" style="margin-top: var(--cds-gap-lg)">
+      <div>
+        <p class="bz-sub">Pontos reais x pontos pelo desempenho</p>
+        <p class="bz-note">Acima da linha: pontua mais do que produz (verde, 3 pontos ou mais). Abaixo: pontua menos (vermelho). Clique num clube para ver a ficha.</p>
+        <div class="bz-chart" id="rx-chart" data-source="raiox"></div>
+      </div>
+      <div>
+        <p class="bz-sub">Backtest interno do modelo</p>
+        <p class="bz-note">O perfil de cada clube (xG criado e cedido em casa e fora na temporada) usado para prever os 370 jogos já disputados. É um teste dentro da amostra, que tende a ser otimista; o retrospecto fora da amostra está na aba Retrospecto.</p>
+        <table id="rx-bt" data-source="raiox_bt">
+          <thead><tr><th class="l">Métrica</th><th>Modelo</th><th>Chute 1/3</th><th>Frequência</th><th class="l hide-sm">O que mede</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="bz-sub" style="margin-top: var(--cds-gap-lg)">Classificação real x classificação pelo desempenho</p>
+    <p class="bz-note">Gols − xG: positivo = finaliza melhor que a média. xG contra − gols sofridos: positivo = goleiro e defesa evitam mais gols que o esperado.</p>
+    <div class="bz-scroll">
+      <table id="rx-tab" data-source="raiox">
+        <thead><tr><th class="l">#</th><th class="l">Clube</th><th>Pts</th><th>Pelo desempenho</th><th>Diferença</th><th class="hide-sm">Posição pelo desempenho</th><th class="hide-sm">Gols − xG</th><th class="hide-sm">xG contra − sofridos</th><th class="hide-sm">Pts/jogo casa / fora</th><th>Queda</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bz-card" id="retrospecto" hidden>
+    <h2>O modelo acerta?</h2>
+    <p class="bz-note y27-ref" hidden><b>Retrospecto de 2026 como referência.</b> Até o fim dos campeonatos estaduais de 2027, valem os índices de acerto do modelo em 2026: 59,0% de acerto em 61 jogos desde a 33ª rodada, 9 placares exatos e Brier da chance de queda de 0,28 para 0,10. Depois dos estaduais, quando o modelo tiver uma base mais próxima da realidade, o retrospecto passa a contar as previsões de 2027.</p>
+    <p class="bz-note">Cada jogo já disputado desde a primeira simulação (33ª rodada) comparado com a última previsão feita antes dele. Referências: chutar 1/3 para cada resultado, e usar para todo jogo as frequências reais desta amostra (um adversário difícil, porque já conhece o resultado).</p>
+    <div class="bz-scroll">
+      <table id="ret-resumo" data-source="retro_resumo">
+        <thead><tr><th class="l">Métrica</th><th>Modelo</th><th>Chute 1/3</th><th>Frequência real</th><th class="l hide-sm">O que mede</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="bz-grid" style="margin-top: var(--cds-gap-lg)">
+      <div id="ret-calib-box">
+        <p class="bz-sub">Calibração</p>
+        <p class="bz-note">Quando o modelo dá uma chance nesta faixa a um resultado, com que frequência ele acontece? Num modelo bem calibrado, "previsto" e "aconteceu" ficam próximos. n = número de previsões (3 por jogo).</p>
+        <table id="ret-calib" data-source="retro_calib">
+          <thead><tr><th class="l">Faixa prevista</th><th>Previsto (média)</th><th>Aconteceu</th><th>n</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="ret-queda-box">
+        <p class="bz-sub">Chance de queda ao longo do tempo</p>
+        <p class="bz-note">Última atualização de cada dia. O retrospecto do rebaixamento fecha quando o campeonato acabar.</p>
+        <div class="bz-chart" id="ret-queda-chart" data-source="retro_queda"></div>
+      </div>
+    </div>
+    <p class="bz-sub" style="margin-top: var(--cds-gap-lg)">Jogo a jogo</p>
+    <p class="bz-note">Previsão (mandante / empate / visitante), resultado mais provável, placar real e a chance que o modelo deu ao que aconteceu.</p>
+    <div class="bz-scroll">
+      <table id="ret-jogos" data-source="retro_jogos">
+        <thead><tr><th class="l">Rod.</th><th class="l">Jogo</th><th class="hide-sm">Previsão em</th><th>Previsão</th><th class="l">Favorito</th><th>Placar</th><th>Chance do que ocorreu</th><th>Acertou</th><th class="hide-sm">Placar previsto</th><th class="hide-sm">Brier</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bz-card" id="simulador" data-source="simulador" hidden>
+    <h2>Simule os resultados</h2>
+    <p class="bz-note">Escolha o resultado de qualquer jogo que falta e veja como fica a chance de queda. Os percentuais nos botões são as probabilidades do modelo; clique de novo para desfazer. Para usar um placar exato, preencha os dois campos de "Placar exato": ele vale em todas as simulações, como se fosse o resultado real, e conta nos critérios de desempate (vitórias, saldo, gols pró, confronto direto e cartões). Só com o botão, o placar de cada simulação é um dos placares daquele resultado. As contas usam 10 mil dos 100 mil campeonatos simulados, e os jogos não escolhidos seguem como no modelo. A motivação não é recalculada a partir das suas escolhas.</p>
+    <div class="bz-ctrl"><button type="button" class="sim-btn" id="sim-limpar">Limpar escolhas</button><span id="sim-n">—</span>
+      <span>Libertadores: Palmeiras campeão (1x0 Estudiantes, 28/11)</span><select id="sim-pal" hidden><option value="modelo">Palmeiras campeão</option></select></div>
+    <div class="sim-wrap">
+      <div id="sim-jogos"></div>
+      <div class="sim-side">
+        <p class="bz-sub">Chance de queda</p>
+        <table id="sim-res">
+          <thead><tr><th class="l">Clube</th><th>Pts</th><th>Modelo</th><th>Sua simulação</th><th>Diferença</th><th class="hide-sm">Pts finais</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="bz-sub" style="margin-top: var(--cds-gap-md)">Título e Libertadores</p>
+        <p class="bz-note">Vaga direta: G4, que vira G5 se o Palmeiras ganhar a Libertadores ou o Grêmio cair, e G6 se os dois acontecerem. Libertadores com a pré: G6, G7 ou G8 pela mesma regra. O Grêmio, se não cair, vai à Libertadores pela Copa do Brasil.</p>
+        <table id="sim-topo">
+          <thead><tr><th class="l">Clube</th><th>Pts</th><th>Título</th><th>Vaga direta</th><th>Libertadores</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="bz-sub" style="margin-top: var(--cds-gap-md)">Z4 mais provável</p>
+        <table id="sim-z4">
+          <thead><tr><th class="l">Rebaixados</th><th>Chance</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="bz-sub" style="margin-top: var(--cds-gap-md)">Libertadores (fase de grupos) mais provável</p>
+        <p class="bz-note">Clubes do G4, G5 ou G6 do Brasileirão, conforme a final da Libertadores e o Grêmio, mais o Grêmio pela Copa do Brasil quando ele não cai. Quando o Palmeiras é campeão da Libertadores, aparece como classificado pelo título.</p>
+        <table id="sim-lib">
+          <thead><tr><th class="l">Classificados</th><th>Chance</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="bz-sub" style="margin-top: var(--cds-gap-md)">Pré-Libertadores mais provável</p>
+        <p class="bz-note">As duas posições seguintes à vaga direta.</p>
+        <table id="sim-pre">
+          <thead><tr><th class="l">Classificados</th><th>Chance</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  
+  
+  
+  
+
+  <section class="bz-grid">
+    <div class="bz-card" id="risco">
+      <h2>Probabilidade de rebaixamento</h2>
+      <p class="bz-note">% dos campeonatos simulados em que o clube terminou entre 17º e 20º.</p>
+      <div class="bz-chart dash-skeleton" id="risk-chart" data-source="clubes"></div>
+    </div>
+    <div class="bz-card" id="corte-card">
+      <h2>Quantos pontos livram da queda</h2>
+      <p class="bz-note">Chance de permanecer na Série A conforme a pontuação final, entre os clubes da briga.</p>
+      <div class="bz-chart dash-skeleton" id="corte-chart" data-source="corte"></div>
+    </div>
+  </section>
+
+  <section class="bz-card" id="evolucao-card">
+    <h2>Evolução da pontuação dos clubes do estudo</h2>
+    <p class="bz-note">Pontos acumulados jogo a jogo. Escolha um clube para destacá-lo; os demais ficam ao fundo.</p>
+    <div class="bz-ctrl"><label>Destacar <select id="sel-evo"></select></label></div>
+    <div class="bz-chart dash-skeleton" id="evo-chart" data-source="evolucao"></div>
+  </section>
+
+  <section class="bz-card" id="tabela">
+    <h2>Projeção final</h2>
+    <p class="bz-note">Resultado do modelo completo, que reúne todas as métricas descritas no fim da página. A faixa de pontos cobre 80% das simulações. Toque num título de coluna para ordenar.</p>
+    <div class="bz-scroll">
+      <table id="tbl-clubes" data-source="clubes" data-row-key="clube">
+        <thead><tr>
+          <th data-field="clube" data-sort="clube">Clube</th>
+          <th data-field="pontos" data-sort="pontos">Pts</th>
+          <th data-field="pts_p10" data-sort="pts_p10" class="hide-sm">Pts mín.</th>
+          <th data-field="pts_proj" data-sort="pts_proj">Pts proj.</th>
+          <th data-field="pts_p90" data-sort="pts_p90" class="hide-sm">Pts máx.</th>
+          <th data-field="titulo" data-sort="titulo">Título</th>
+          <th data-field="g4" data-sort="g4">Vaga direta (G4–G6)</th>
+          <th data-field="g6" data-sort="g6">Libertadores (G6–G8)</th>
+          <th data-field="rebaixamento" data-sort="rebaixamento">Queda</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bz-card" id="desempenho">
+    <h2>Perfil dos clubes com chance de rebaixamento</h2>
+    <p class="bz-note">Entram os clubes que ainda podem cair nas simulações (chance de queda acima de 0% e abaixo de 100%); Remo e Chapecoense, já rebaixados, ficam de fora. Os índices z dizem quantos desvios-padrão o clube está acima (+) ou abaixo (−) da média da liga no mesmo mando. Em "cria", positivo é bom; em "cede", positivo é ruim. Vale para xG e grandes chances. "Gols evitados" mostra o goleiro: positivo significa que ele salvou gols, e isso reduz os gols esperados contra o time. O bônus dos finalizadores soma os gols acima do xG de cada jogador, ajustado pelo número de chutes; positivo significa que o time precisa de poucas chances para marcar. "Últimos 5 jogos" traz os pontos por jogo e a sequência (V, E, D, do mais antigo para o mais recente), contando todas as competições; jogos de copa aparecem entre colchetes, como [V]; a semifinal da Copa do Brasil conta como um confronto só, pelo placar agregado dos dois jogos (na data do jogo de volta). "Últimos 3 em casa" e "Últimos 3 fora" fazem o mesmo por mando. Resultado no tempo normal. Aparecem em verde quando o clube vem pontuando bem acima da própria média e em vermelho quando vem bem abaixo. "Fase recente" é o ajuste de rendimento pelos últimos 6 jogos, 3 em casa e 3 fora (relação entre chances criadas e cedidas; positivo = em alta).</p>
+    <div class="bz-scroll">
+      <table id="tbl-stats" data-source="clubes" data-row-key="clube">
+        <thead><tr>
+          <th data-field="clube" data-sort="clube">Clube</th>
+          <th data-field="z_xg_casa" data-sort="z_xg_casa">Cria em casa (z)</th>
+          <th data-field="z_xg_fora" data-sort="z_xg_fora">Cria fora (z)</th>
+          <th data-field="z_xga_casa" data-sort="z_xga_casa">Cede em casa (z)</th>
+          <th data-field="z_xga_fora" data-sort="z_xga_fora">Cede fora (z)</th>
+          <th data-field="z_gra_casa" data-sort="z_gra_casa" class="hide-sm">Grandes ch. cedidas casa (z)</th>
+          <th data-field="z_gra_fora" data-sort="z_gra_fora" class="hide-sm">Grandes ch. cedidas fora (z)</th>
+          <th data-field="gols_evitados" data-sort="gols_evitados">Gols evitados (goleiro)</th>
+          <th data-field="bonus_finalizadores" data-sort="bonus_finalizadores">Bônus finalizadores</th>
+          <th data-field="ppg5" data-sort="ppg5">Últimos 5 jogos</th>
+          <th data-field="ppg_casa" data-sort="ppg_casa" class="hide-sm">Pts/jogo em casa</th>
+          <th data-field="ppg_casa3" data-sort="ppg_casa3">Últimos 3 em casa</th>
+          <th data-field="ppg_fora" data-sort="ppg_fora" class="hide-sm">Pts/jogo fora</th>
+          <th data-field="ppg_fora3" data-sort="ppg_fora3">Últimos 3 fora</th>
+          <th data-field="relax_38" data-sort="relax_38" class="hide-sm">Fase recente</th>
+          <th data-field="melhor_finalizador" class="hide-sm l">Finalizador mais eficiente</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bz-grid">
+    <div class="bz-card" id="z4-card">
+      <h2>Z4 mais prováveis</h2>
+      <p class="bz-note">As combinações de rebaixados que mais apareceram nas simulações.</p>
+      <table id="tbl-z4" data-source="z4" data-row-key="z4">
+        <thead><tr><th data-field="z4">Rebaixados</th><th data-field="prob">Chance</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="bz-card" id="cond-card">
+      <h2>Grêmio x Mirassol (38ª, 02/12): o que mudava (antes do jogo; terminou 1x0)</h2>
+      <p class="bz-note">O confronto direto da última rodada, o jogo que mais mexe com a queda nas simulações: chance de queda de cada clube conforme o resultado.</p>
+      <table id="tbl-cond" data-source="cond" data-row-key="clube">
+        <thead><tr><th data-field="clube">Clube</th><th data-field="mandante_vence">Grêmio vence</th><th data-field="empate">Empate</th><th data-field="visitante_vence">Mirassol vence</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bz-card" id="cartoes-card">
+    <h2>Grêmio x Mirassol: desempate nos cartões</h2>
+    <p class="bz-note"><b>Aconteceu:</b> o Grêmio venceu por 1x0 e os dois terminaram empatados em tudo até os vermelhos (10 a 10). Cada um levou 1 amarelo no jogo (Noriega e Eduardo), e o Mirassol ficou em 15º com 96 amarelos contra 97 do Grêmio. Como o Botafogo perdeu, o desempate decidiu só a posição, não a queda. Os números abaixo são de antes do jogo.</p>
+    <p class="bz-note">Se o Grêmio vencer o Mirassol por exatamente 1 gol, os dois terminam com 44 pontos, 11 vitórias, o mesmo saldo e os mesmos gols pró, e o confronto direto também empata (uma vitória para cada lado, mesmo saldo). Aí decidem os cartões vermelhos (menos é melhor), depois os amarelos, e por fim o sorteio. Os cartões recebidos no próprio jogo contam. Pela contagem da CBF citada pela imprensa em 30/11, os dois têm 10 vermelhos; nos amarelos, o Grêmio tem 96 e o Mirassol 95. Nesse cenário, o Grêmio fica à frente se receber menos vermelhos no jogo, ou o mesmo número de vermelhos e pelo menos 2 amarelos a menos que o Mirassol; com exatamente 1 amarelo a menos, vai a sorteio. Só faz diferença se a disputa for entre os dois pela última vaga fora do Z4 (por exemplo, Botafogo vence o Santos e o Internacional não vence o Cruzeiro). Para os demais clubes, os cartões são uma estimativa (FotMob + 4, a diferença observada entre FotMob e CBF em Grêmio e Mirassol). Nas simulações, os cartões da 38ª são sorteados pela média de cada clube na temporada.</p>
+    <div class="bz-grid" id="cart-kpis" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));margin-bottom:var(--cds-gap-md)"></div>
+    <div class="bz-scroll"><table id="tbl-cart"><thead><tr><th class="l">Clube</th><th>Pts</th><th>Vermelhos</th><th>Amarelos</th><th>Queda</th><th class="l hide-sm">Fonte</th></tr></thead><tbody></tbody></table></div>
+    
+  </section>
+
+  <section class="bz-card" id="briga">
+    <h2>Calendário cruzado de quem ainda pode cair</h2>
+    <p class="bz-note">Clubes com chance de rebaixamento nas simulações (entre 0% e 100%; Remo e Chapecoense, já rebaixados, ficam de fora). Cada jogo cruza as chances que o clube cria e cede no mando em que vai jogar com as do adversário no mando oposto, em desvios-padrão (z), e aplica o goleiro e os finalizadores dos dois lados. "Adv. cede" positivo significa que o adversário costuma ceder muitas chances naquele mando, o que é bom para o clube.</p>
+    <div class="bz-ctrl">
+      <label>Clube <select id="sel-briga"></select></label>
+      <span id="briga-total" class="dash-skeleton">—</span>
+    </div>
+    <div class="bz-scroll">
+      <table id="tbl-briga" data-source="briga" data-row-key="id">
+        <thead><tr>
+          <th data-field="rodada">Rod.</th>
+          <th data-field="local" class="l">Local</th>
+          <th data-field="adversario" class="l">Adversário</th>
+          <th data-field="z_cria" class="hide-sm">Clube cria (z)</th>
+          <th data-field="z_cede" class="hide-sm">Clube cede (z)</th>
+          <th data-field="z_adv_cria">Adv. cria (z)</th>
+          <th data-field="z_adv_cede">Adv. cede (z)</th>
+          <th data-field="gols_esp_clube">Gols esp. clube</th>
+          <th data-field="gols_esp_adv">Gols esp. adv.</th>
+          <th data-field="vitoria">Vitória</th>
+          <th data-field="empate">Empate</th>
+          <th data-field="derrota">Derrota</th>
+          <th data-field="distancia_km" class="hide-sm">Viagem (km)</th>
+          <th data-field="placar_estimado">Placar est. (clube x adv.)</th>
+          <th data-field="pts_esperados">Pts esp.</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bz-card" id="caminho">
+    <h2>Caminho de cada clube até a 38ª</h2>
+    <p class="bz-note">Cada célula mostra o adversário (C = em casa, F = fora), o resultado no cenário da rodada (a combinação de resultados mais frequente com a proporção de surpresas do campeonato) (verde = vitória, cinza = empate, vermelho = derrota) e, embaixo, a chance de vitória, empate e derrota do clube nas 100 mil simulações. ⚠ indica descanso curto ou jogo decisivo de copa por perto. Ordenado pela posição final no cenário; a última coluna traz pontos, posição final e a chance real de queda.</p>
+    <div class="bz-scroll">
+      <table id="tbl-caminho" data-source="caminho" data-row-key="id">
+        <thead><tr id="cam-head"></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bz-card" id="cenario">
+    <h2>38ª rodada: resultados e classificação final</h2>
+    <p class="bz-note"><b>Campeonato encerrado em 02/12.</b> Resultados reais da 38ª e a classificação final, com a variação de posições na rodada. Mirassol e Grêmio terminam iguais em pontos, vitórias, saldo, gols pró, confronto direto e cartões vermelhos; o Mirassol fica à frente pelo amarelo a menos. O texto abaixo descreve como o cenário da rodada era montado antes dos jogos.</p>
+    <p class="bz-note">Desde 02/12, os resultados seguem a aleatoriedade do campeonato: a proporção de surpresas (jogos em que o resultado mais provável do modelo não acontece) dos últimos 30 dias pesa 2/3 (41 jogos de 02/11 a 29/11: 43,9% de surpresas, 39% delas empates) e a da temporada inteira pesa 1/3 (backtest rodada a rodada, 348 jogos: 49,7%). Nos 10 jogos da 38ª, isso dá 5 surpresas, 2 delas empates; entre as cerca de 7 mil simulações com essa mistura, entra a combinação de resultados que mais ocorreu, e em cada jogo o placar mais frequente dentro dela. ● marca as surpresas. A classificação usa o desempate completo do regulamento, com os cartões contados até a 37ª. É um cenário plausível, não a chance de cada clube: as probabilidades de queda estão no topo do painel, e o placar mais provável de cada jogo está em Previsões jogo a jogo. A seta mostra quantas posições o clube subiu (▲) ou caiu (▼) em relação à rodada anterior.</p>
+    <div class="bz-ctrl"><label>Rodada <select id="sel-cen"></select></label></div>
+    <div class="bz-grid">
+      <div>
+        <h3 class="bz-sub">Resultados</h3>
+        <table id="tbl-cen-jogos" data-source="cen_jogos" data-row-key="id">
+          <thead><tr><th data-field="mandante" class="l">Mandante</th><th data-field="placar">Placar</th><th data-field="visitante" class="l">Visitante</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="bz-scroll">
+        <h3 class="bz-sub">Classificação após a rodada</h3>
+        <table id="tbl-cen-tab" data-source="cen_tabela" data-row-key="id">
+          <thead><tr><th data-field="pos">#</th><th data-field="variacao"></th><th data-field="clube" class="l">Clube</th><th data-field="pontos">Pts</th><th data-field="jogos" class="hide-sm">J</th><th data-field="v" class="hide-sm">V</th><th data-field="e" class="hide-sm">E</th><th data-field="d" class="hide-sm">D</th><th data-field="sg">SG</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="bz-card" id="jogos">
+    <h2>Previsões jogo a jogo</h2>
+    <p class="bz-note">Probabilidades do modelo, já considerando o desempenho do mandante em casa e do visitante fora. Em negrito, o resultado mais provável. O placar estimado é o mais frequente nas simulações dentro desse resultado; como placares exatos são raros, a chance dele costuma ficar entre 8% e 18%. Probabilidades e placares vêm do perfil de cada clube ajustado pela fase dos últimos 6 jogos (3 em casa e 3 fora), pelos desfalques e pelos dias de descanso, contando jogos de Copa do Brasil, Libertadores e Sul-Americana. Datas e horários reais da 38ª (FotMob, 30/11: toda na quarta, 02/12, às 21h30), contando também a final da Libertadores (28/11) e a final da Copa do Brasil (06/12).</p>
+    <div class="bz-ctrl">
+      <label>Rodada <select id="sel-rodada"></select></label>
+      <label><input type="checkbox" id="chk-briga"> Só jogos com clubes ameaçados</label>
+    </div>
+    <div class="bz-scroll">
+      <table id="tbl-jogos" data-source="jogos" data-row-key="jogo">
+        <thead><tr>
+          <th data-field="rodada">Rod.</th>
+          <th data-field="jogo" class="l">Jogo</th>
+          <th data-field="p_mandante">Mandante</th>
+          <th data-field="p_empate">Empate</th>
+          <th data-field="p_visitante">Visitante</th>
+          <th data-field="gols_esp_mandante" class="hide-sm">Gols esp. mand.</th>
+          <th data-field="gols_esp_visitante" class="hide-sm">Gols esp. visit.</th>
+          <th data-field="placar_estimado">Placar estimado</th>
+          <th data-field="prob_placar" class="hide-sm">Chance do placar</th>
+          <th data-field="desc_mandante" class="hide-sm">Descanso (dias) mand. / visit.</th>
+          <th data-field="obs_descanso" class="l">Descanso, calendário e desfalques</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bz-card" id="desfalques">
+    <h2>Desfalques e impacto</h2>
+    <p class="bz-note"><b>Entra na simulação</b> desde 05/11: cada desfalque reduz o ataque e/ou aumenta os gols sofridos nos jogos em que o jogador fica fora (nos casos do STJD, na proporção da chance de suspensão). Desde 17/11 entram só os desfalques dos clubes que ainda podem cair (7 após a 35ª; o Vasco saiu ao garantir a permanência); Remo e Chapecoense (rebaixados em todas as simulações) e os clubes sem risco jogam com o elenco completo.</p>
+    <p class="bz-note">Lesionados, suspensos e dúvidas em 09/11 (FotMob e STJD). Julgamentos de 05/11: Alan Patrick e Kaio Jorge absolvidos; Wesley pegou 1 jogo (já cumprido); Bruno Santos pegou 4 jogos. Suspensões já cumpridas foram retiradas; os expulsos e os que chegaram ao 3º amarelo na 34ª rodada foram incluídos (o 3º amarelo é contado pelo total de cartões na Série A, múltiplo de 3). Jogadores com julgamento no STJD aparecem com a chance estimada de ficar fora em cada um dos próximos jogos (premissa nossa, conforme o artigo e a gravidade do lance), para o próximo jogo de cada clube e os seguintes. O impacto no ataque é a fatia do jogador no xG sem pênaltis + xA do time, vezes 50% (o reserva entrega metade), ajustada por quanto ele vinha jogando nos últimos 8 jogos. O impacto na defesa vale para goleiros, zagueiros, laterais e volantes: aumento de gols sofridos conforme posição, minutos e nota. Os valores são por jogo em que ele desfalca; dúvidas contam 50% (só no próximo jogo) e quem voltou a treinar, 25%. Os desfalques de um time se somam, com teto de 25% no ataque e 15% na defesa. Ordenado pelo maior impacto.</p>
+    <div class="bz-ctrl"><label>Clube <select id="sel-desf"><option value="todos">Todos</option></select></label>
+      <input type="checkbox" id="chk-desf" hidden>
+      <span id="desf-contagem"></span></div>
+    <div class="bz-scroll">
+      <table id="tbl-desf" data-source="desfalques" data-row-key="id">
+        <thead><tr>
+          <th data-field="clube" class="l">Clube</th>
+          <th data-field="jogador" class="l">Jogador</th>
+          <th data-field="posicao" class="l hide-sm">Posição</th>
+          <th data-field="situacao" class="l">Situação</th>
+          <th data-field="impacto_ataque">Impacto no ataque</th>
+          <th data-field="impacto_defesa">Impacto na defesa (gols sofridos)</th>
+          <th data-field="jogos_fora">Jogos fora</th>
+          <th data-field="minutos" class="hide-sm">Min.</th>
+          <th data-field="xg" class="hide-sm">xG s/ pên.</th>
+          <th data-field="xa" class="hide-sm">xA</th>
+          <th data-field="retorno" class="l hide-sm">Retorno / detalhe</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bz-card" id="filtros">
+    <h2>Jogos excluídos ou com peso reduzido</h2>
+    <p class="bz-note">Dos 370 jogos disputados até 29/11, 327 entram no cálculo de força com pesos diferentes. Excluídos: 43 jogos com expulsão antes dos 70 minutos. Peso 0,7: 134 jogos em que a métrica mais atípica (xG ou grandes chances de algum time, ou o saldo de gols) ficou entre 1 e 2 desvios-padrão da média. Peso 0,4: 54 jogos com alguma métrica acima de 2 desvios-padrão. Os outros 139 jogos valem peso 1 e não aparecem aqui. Os jogos a partir da 33ª (e Chapecoense x Vasco, da 21ª) entraram em 30/11, com as mesmas médias e desvios-padrão da classificação original. O desempenho do goleiro não leva peso: conta igual em todos os jogos sem expulsão. A pontuação da tabela não muda.</p>
+    <div class="bz-ctrl"><label>Mostrar <select id="sel-filtro"><option value="todos">Todos</option><option value="Excluído">Excluídos</option><option value="Peso 0,4">Peso 0,4 (acima de 2 DP)</option><option value="Peso 0,7">Peso 0,7 (entre 1 e 2 DP)</option></select></label>
+      <label>Clube <select id="sel-filtro-clube"><option value="todos">Todos</option></select></label>
+      <span id="filtro-contagem"></span></div>
+    <div class="bz-scroll">
+      <table id="tbl-filtros" data-source="filtros" data-row-key="id">
+        <thead><tr>
+          <th data-field="rodada">Rod.</th>
+          <th data-field="jogo" class="l">Jogo</th>
+          <th data-field="placar">Placar real</th>
+          <th data-field="tratamento" class="l">Peso</th>
+          <th data-field="motivo" class="l">Motivo</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bz-card" id="final-cdb">
+    <h2>Final da Copa do Brasil: Grêmio x Palmeiras</h2>
+    <p class="bz-note">Jogo único em 06/12, no Mané Garrincha, em Brasília (campo neutro), quatro dias depois da 38ª rodada. Gols esperados pela média dos dois mandos, com o XI titular, goleiro, finalizadores e fase recente de cada clube, como nos jogos do Brasileirão. Empate nos 90 minutos leva à prorrogação (30 minutos, ritmo de gols de 85%) e depois aos pênaltis, tratados como 50% para cada lado. 200 mil simulações.</p>
+    <div class="bz-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));margin-bottom:var(--cds-gap-md)" id="cdb-kpis"></div>
+    <div class="bz-grid">
+      <div><p class="bz-sub">Como sai o título</p>
+        <table id="tbl-cdb"><thead><tr><th class="l">Momento</th><th>Grêmio</th><th>Palmeiras</th></tr></thead><tbody></tbody></table></div>
+      <div><p class="bz-sub">Placares mais prováveis nos 90 minutos</p>
+        <table id="tbl-cdb-pl"><thead><tr><th class="l">Placar (Grêmio x Palmeiras)</th><th>Chance</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    
+  </section>
+
+  <section class="bz-card" id="escalacoes">
+    <h2>Escalações prováveis na simulação</h2>
+    <p class="bz-note">Desde 24/11 cada clube entra nos jogos que faltam com o XI titular, sem média: as titularidades nos últimos 5 jogos do Brasileirão (FotMob) servem só para saber quem é o titular (o goleiro e os 10 de linha que mais começaram; desempate pelos minutos na temporada), de modo que uma suspensão ou lesão passageira no período não tira o jogador do time. Quem está fora agora é trocado pelo jogador de mesma posição com mais titularidades. Em 26/11, Garro (Corinthians) e Victor Hugo (Atlético-MG) voltaram de lesão e Yuri Alberto cumpriu a suspensão, então os três contam como disponíveis. O Palmeiras mantém o XI titular, porque jogou com reservas na 37ª. Cada jogador é avaliado pelas métricas da aba Jogadores. Os efeitos estão em % sobre os gols: goleiro titular nos gols sofridos (mérito ajustado; negativo = sofre menos), finalizadores titulares nos gols marcados (gols − xG sem pênaltis), criação do XI (npxG + xA por 90 contra o time mais usado na temporada) e linha (xG impedido por 90; negativo = sofre menos). Goleiro e finalização: 70% escalação e 30% temporada. Esse cálculo substitui o impacto estimado dos desfalques.</p>
+    <div class="bz-scroll" style="overflow-x:auto">
+      <table id="tbl-escal" style="min-width:64rem"><thead><tr><th class="l">Clube</th><th class="l">Goleiro</th><th class="l">Defensores</th><th class="l">Meias</th><th class="l">Atacantes</th><th>Efeito goleiro</th><th>Finalização</th><th>Criação</th><th>Linha</th><th class="l hide-sm">Trocas por ausência</th></tr></thead><tbody></tbody></table>
+    </div>
+    
+  </section>
+
+  <section class="bz-card" id="estilo">
+    <h2>Estilo de jogo dos clubes</h2>
+    <p class="bz-note">Índice de protagonismo em casa e fora nos 362 jogos (FotMob): média, em desvios-padrão entre os clubes, de posse de bola, passes no campo adversário, toques na área adversária e, com sinal trocado, proporção de bolas longas. Acima de +0,5 = protagonista; abaixo de −0,5 = reativo. Nas simulações, o estilo entra no descanso: o visitante cansado (até 3,5 dias) cria menos chances quanto mais protagonista for (última coluna); o mandante cansado não perde rendimento. Clubes da briga em negrito.</p>
+    <div class="bz-scroll"><table id="tbl-estilo"><thead><tr><th class="l">Clube</th><th>Índice em casa</th><th class="l">Estilo em casa</th><th>Posse em casa</th><th>Índice fora</th><th class="l">Estilo fora</th><th>Posse fora</th><th>Visitante cansado: chances criadas</th></tr></thead><tbody></tbody></table></div>
+    
+  </section>
+
+  <section class="bz-card bz-method" id="metodo">
+    <h2>Como a simulação foi feita</h2>
+    <p><b>Versão atual (04/11): perfil + fase recente com peso maior + descanso.</b> Os gols esperados de cada jogo usam o perfil (chances criadas e cedidas por mando, com xG em 70% e grandes chances em 30%, cruzadas com o mando oposto do adversário, mais goleiro e finalizadores), multiplicado pela fase dos últimos 6 jogos (3 em casa e 3 fora) e pelo descanso. Entre esses 6 jogos entram também os de Copa do Brasil, Libertadores e Sul-Americana, de todos os clubes (inclusive os já eliminados), para representar o momento atual independentemente da competição; jogos sem xG disponível usam metade gols e metade média da liga e valem metade. A semifinal da Copa do Brasil entra como um confronto só, pelo placar agregado (Grêmio 3x1 Atlético-MG; Palmeiras 2x2 Vasco, com classificação nos pênaltis contada como empate). Descanso (reestimado em 27/11 nos 362 jogos): o mandante que jogou há 3,5 dias ou menos, em qualquer competição, não cria menos; o visitante cria cerca de 10% menos, de 3% (reativo) a 15% (protagonista), conforme o índice de estilo do clube fora de casa. Quem tem jogo decisivo de copa em até 3,5 dias recebe o mesmo efeito por provável rodízio, também na defesa; jogar na véspera da final da Libertadores conta em dobro (time reserva). Na 38ª rodada, Grêmio e Palmeiras jogam 4 dias antes da final da Copa do Brasil em Brasília (06/12). O Palmeiras recebe metade desse efeito (desgaste e rodízio parcial). O Grêmio só recebe o efeito nas simulações em que já não pode mais cair; nas outras vai com o time completo (desde 26/11). Os parágrafos abaixo descrevem também o modelo completo (retrospecto, viagem, motivação, desfalques, Copa), que fica como referência.</p>
+    <p>Dados jogo a jogo do FotMob, com 370 partidas até 29/11 e o mapa de finalizações. Todas as métricas usam o mesmo conjunto de jogos, com pesos. Só são excluídos os 43 jogos com expulsão antes dos 70 minutos. Nos demais, a métrica mais atípica de cada jogo define o peso: xG ou grandes chances de algum time, ou o saldo de gols, medidos em desvios-padrão da média da liga. Até 1 desvio-padrão, peso 1 (139 jogos). Entre 1 e 2, peso 0,7 (134 jogos). Acima de 2, peso 0,4 (54 jogos). Os pesos valem para chances, retrospecto, finalizadores, viagem e fase. O goleiro é a exceção: os gols evitados contam com peso 1 em todos os 280 jogos, porque refletem habilidade individual, e um jogo atípico não diminui o mérito de uma defesa. A pontuação real da tabela não muda.</p>
+    <p>Os gols esperados de cada jogo combinam duas leituras, ambas por mando: as chances (60%) e o retrospecto real de gols marcados e sofridos em casa e fora (40%). Nas chances, o clube no mando do jogo cruza com o adversário no mando oposto, com 70% de xG e 30% de grandes chances, e entram dois diferenciais: o goleiro, pelos gols evitados (xGOT enfrentado − gols sofridos), e os finalizadores, pelos gols − xG de cada jogador, sem pênaltis e com peso pelo número de chutes.</p>
+    <p>Viagem e descanso foram estimados nos mesmos 280 jogos, com os mesmos pesos. O visitante cria cerca de 3% menos xG a cada 1.000 km, com efeito concentrado nas viagens mais longas. Descanso de até 3 dias tira cerca de 12% do visitante e 18% do mandante. Esses efeitos entram em relação ao que cada clube já costuma viajar, para não contar duas vezes o que o retrospecto fora de casa já mostra. A fase recente entra em duas partes, ambas com peso parcial. A geral usa xG dos últimos 8 jogos sem expulsão e pontos dos últimos 10. A fase por mando usa os últimos 5 jogos em casa e os últimos 5 fora (xG criado e cedido e pontos), comparados com a média do próprio clube naquele mando. Em cada jogo vale a fase do mandante em casa e a do visitante fora.</p>
+    <p>Motivação e pressão, estimadas nos dados: em 386 atuações a partir da 11ª rodada, o xG criado e cedido de cada clube foi comparado com a distância até o objetivo mais próximo (pontos até o 7º ou até sair do Z4, dividido pelos jogos restantes) e com estar sob pressão (até 3 pontos da linha do 7º ou do 17º). Resultado bruto: cada ponto por jogo de distância aumenta em cerca de 21% as chances cedidas e reduz em 12% as criadas; jogar sob pressão reduz em cerca de 12% as criadas e aumenta em 16% as cedidas. A incerteza é grande (o efeito da distância fica a 1,5 erro-padrão de zero; o da pressão, a cerca de 2), então os coeficientes foram encolhidos em direção a zero conforme essa incerteza. Desde 30/11 o efeito da distância (motivação) saiu do modelo, e a pressão entra nas probabilidades só como penalidade para quem ainda corre risco de queda naquela simulação (pode cair, não está rebaixado e está a até 3 pontos da linha do 17º): cria 8,7% menos e cede 13,5% mais. Para os demais clubes a pressão é neutra. A condição é recalculada a cada rodada dentro de cada simulação. As probabilidades jogo a jogo e os placares estimados saem das próprias 100 mil simulações, então já incluem esse efeito. Fase dos últimos 6 jogos de cada clube, 3 em casa e 3 fora, em todas as competições (desde 23/11; antes eram as últimas 4 semanas): peso adicional para o xG criado e cedido e os pontos nesse período, comparados à média do clube na temporada. Na versão atual o peso é maior: o xG criado e cedido entra com expoente 0,8 e os pontos com 0,15, cada clube recebe só 2 jogos na sua média antes da comparação, e o ajuste fica entre −22% e +28% e é normalizado para não mudar o total de gols da liga. Jogos com expulsão contam metade. Copa do Brasil: Grêmio, Atlético-MG, Vasco e Palmeiras jogam a Copa no meio da semana e, na 34ª rodada, criam 5% menos e cedem 5% mais (premissa de leve desgaste). A tabela inclui todos os resultados até 09/11; as métricas de força (chances, goleiro, finalizadores, fase) ainda usam os jogos até a 32ª. Placar por Poisson, pequeno ajuste de empates e desempate pelo regulamento (vitórias, saldo, gols pró, confronto direto entre 2 clubes, cartões vermelhos, amarelos e sorteio). O descanso considera só jogos do Brasileirão. Desfalques: os lesionados, suspensos e dúvidas de cada clube que ainda pode cair reduzem o ataque e aumentam os gols sofridos nos jogos em que ficam fora, conforme a previsão de retorno (detalhes na tabela de desfalques). A participação do jogador vem do xG sem pênaltis e do xA na Série A; o efeito defensivo por posição (até 6% para goleiro titular, 4% para zagueiro, 3% para laterais e volantes) é uma premissa, não foi estimado nos dados. O modelo não sabe de troca de técnico nem de lesões que surgirem depois de 04/11.</p>
+  </section>
+</div>
+
+
+
+
+</div>
+<footer class="site-rodape">
+<p>© 2026 Marcus Lima dos Santos. Todos os direitos reservados. O modelo, o código, os textos e as análises deste painel são protegidos pela Lei de Direitos Autorais (Lei 9.610/98). É proibido copiar, modificar, redistribuir ou usar comercialmente sem autorização por escrito. Consulta e citação com crédito e link são permitidas. Veja a <a href="https://github.com/mlsantos92/brasileirao-monte-carlo/blob/main/LICENSE">licença</a>.</p>
+<p>Dados de partidas e jogadores: FotMob e imprensa esportiva citada em cada seção, de propriedade dos respectivos titulares. Painel estático: os números valem até a data de cada atualização indicada nas seções.</p>
+</footer>
+<script src="js/painel-1.js"></script>
+<script src="js/painel-2.js"></script>
+<script src="js/painel-3.js"></script>
+<script src="js/painel-4.js"></script>
+<script src="js/painel-5.js"></script>
+<script src="js/jogadores.js"></script>
+<script src="js/simulador.js"></script>
+<script src="js/retro.js"></script>
+<script src="js/raiox.js"></script>
+<script src="js/wf.js"></script>
+<script src="js/painel-6.js"></script>
+<script src="js/painel-7.js"></script>
+<script src="js/painel-8.js"></script>
+<script src="js/painel-9.js"></script>
+<script src="js/painel-10.js"></script>
+</body>
+</html>

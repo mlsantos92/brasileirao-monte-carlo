@@ -1,21 +1,42 @@
-MIT License
+Copyright (c) 2026 Marcus Lima dos Santos. Todos os direitos reservados.
 
-Copyright (c) 2026 Marcus Lima dos Santos
+Este repositório e o painel publicado a partir dele (pasta docs/, incluindo o
+modelo estatístico, o código-fonte, os scripts, os notebooks, os textos, as
+análises, os gráficos, a organização e a seleção dos dados) são obras
+protegidas pela Lei de Direitos Autorais (Lei nº 9.610/1998) e pela Lei do
+Software (Lei nº 9.609/1998).
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+O QUE É PERMITIDO, sem pedir autorização:
+  - acessar e usar o painel online para consulta e pesquisa pessoal;
+  - citar resultados e trechos curtos, com crédito a "Marcus Lima dos Santos"
+    e link para https://github.com/mlsantos92/brasileirao-monte-carlo.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+O QUE NÃO É PERMITIDO sem autorização prévia e por escrito do autor:
+  - copiar, reproduzir, modificar, adaptar ou criar obras derivadas do código,
+    do modelo, dos textos ou do painel, no todo ou em parte;
+  - redistribuir, republicar ou hospedar cópias do repositório ou do painel;
+  - usar qualquer parte deste trabalho para fins comerciais, inclusive em
+    produtos, serviços, consultorias, apostas ou conteúdo pago;
+  - usar o conteúdo para treinar ou alimentar modelos de inteligência
+    artificial ou sistemas de coleta automatizada.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Os dados de partidas, jogadores e transferências vêm de terceiros (FotMob e a
+imprensa esportiva citada no painel) e pertencem aos respectivos titulares;
+esta licença não concede nenhum direito sobre eles.
+
+Versões deste repositório publicadas antes de 7 de dezembro de 2026 foram
+distribuídas sob a licença MIT, que continua valendo para as cópias obtidas
+naquela época. Esta licença vale a partir desta versão.
+
+O TRABALHO É FORNECIDO "NO ESTADO EM QUE SE ENCONTRA", SEM GARANTIAS DE
+QUALQUER TIPO. AS PROBABILIDADES SÃO ESTIMATIVAS ESTATÍSTICAS E NÃO
+CONSTITUEM RECOMENDAÇÃO DE APOSTA OU DE INVESTIMENTO.
+
+Pedidos de autorização: abra uma issue no repositório ou fale com o autor.
+
+---------------------------------------------------------------------------
+English summary: All rights reserved. You may view and use the online
+dashboard for personal reference and quote short excerpts with attribution.
+Any copying, modification, redistribution, commercial use or use for AI
+training requires prior written permission. Versions published before
+December 7, 2026 were released under the MIT License.

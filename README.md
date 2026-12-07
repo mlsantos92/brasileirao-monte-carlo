@@ -1,5 +1,9 @@
 # Brasileirão 2026 — quem cai?
 
+> **Painel interativo:** https://mlsantos92.github.io/brasileirao-monte-carlo/ — simulações, retrospecto, raio-X, jogadores das Séries A e B e portal de transferências da Série A 2027, direto no navegador.
+
+> © 2026 Marcus Lima dos Santos. **Todos os direitos reservados** — veja [LICENSE](LICENSE). Consulta e citação com crédito são livres; cópia, modificação, redistribuição e uso comercial dependem de autorização.
+
 Modelo estatístico que estima a probabilidade de título, vaga e rebaixamento de cada clube da Série A, combinando um **modelo de gols Dixon-Coles** com **50 mil simulações Monte Carlo** do restante do campeonato.
 
 ![Probabilidade de rebaixamento](outputs/risco_rebaixamento.png)
@@ -118,3 +122,12 @@ O projeto foi desenvolvido com IA como copiloto de código. As perguntas, as hip
 ## Dados
 
 Placares: [openfootball/football.json](https://github.com/openfootball/football.json), domínio público.
+
+## Painel interativo (pasta `docs/`)
+
+A pasta `docs/` é uma versão estática do painel, publicada pelo GitHub Pages: abre em qualquer navegador, sem login. Os dados ficam em `docs/data/` e valem até a data de cada atualização indicada nas seções. O código do painel é minificado.
+
+## Licença
+
+Todos os direitos reservados. Versões anteriores a 7/12/2026 foram distribuídas sob a licença MIT. Detalhes em [LICENSE](LICENSE).
+
