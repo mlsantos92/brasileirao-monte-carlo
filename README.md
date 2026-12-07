@@ -1,14 +1,18 @@
-# Brasileirão 2026 — quem cai?
+# Brasileirão — modelo Monte Carlo: reta final de 2026, raio-X da temporada e leitura de 2027
 
-> **Painel interativo:** https://mlsantos92.github.io/brasileirao-monte-carlo/ — simulações, retrospecto, raio-X, jogadores das Séries A e B e portal de transferências da Série A 2027, direto no navegador.
+> **Painel interativo:** https://mlsantos92.github.io/brasileirao-monte-carlo/ — abre direto no navegador, sem login.
 
 > © 2026 Marcus Lima dos Santos. **Todos os direitos reservados** — veja [LICENSE](LICENSE). Consulta e citação com crédito são livres; cópia, modificação, redistribuição e uso comercial dependem de autorização.
 
-Modelo estatístico que estima a probabilidade de título, vaga e rebaixamento de cada clube da Série A, combinando um **modelo de gols Dixon-Coles** com **50 mil simulações Monte Carlo** do restante do campeonato.
+Modelo estatístico da Série A que combina um **modelo de gols** (Dixon-Coles na base, depois enriquecido com xG, escalação provável, fase recente, descanso e situação na tabela) com **simulações Monte Carlo** dos jogos que faltam. O projeto tem três frentes:
+
+1. **As últimas rodadas de 2026.** O modelo simulou a reta final do campeonato rodada a rodada, estimando as chances de título, vaga e rebaixamento de cada clube, e congelou as previsões antes de cada jogo para compará-las depois com o que aconteceu.
+2. **Raio-X de 2026.** Com a temporada encerrada, o painel mostra o que o modelo acertou e errou (calibração, log loss e Brier contra referências ingênuas), o desempenho dos clubes além da tabela (xG criado e cedido, finalização, estilo de jogo) e o dos jogadores das Séries A e B.
+3. **Compreender 2027.** O objetivo agora é testar como o modelo responde na passagem de um ano para o outro: ele parte do perfil de 2026 para quem ficou, converte o desempenho da Série B para os promovidos, acompanha o mercado de transferências e, a cada rodada, compara as previsões com os resultados para medir quanto tempo leva para se ajustar à nova temporada.
 
 ![Probabilidade de rebaixamento](outputs/risco_rebaixamento.png)
 
-> Resultados com dados públicos até a 28ª rodada. Rode `python -m brasileirao.pipeline --atualizar` para usar os placares mais recentes da fonte.
+> O código em `src/` reproduz a versão base do modelo (Dixon-Coles + Monte Carlo). Rode `python -m brasileirao.pipeline --atualizar` para usar os placares mais recentes da fonte. As camadas adicionais e os resultados mais recentes estão no painel.
 
 ## Por que este projeto
 
